@@ -1,10 +1,13 @@
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import type { Session, User } from '@supabase/supabase-js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AuthContext } from '@/contexts/auth-context';
+import { parseAuthCallbackUrl } from '@/lib/auth-redirect';
 import { supabase } from '@/lib/supabase';
 import { isUserRole } from '@/lib/validation';
-import { logout as logoutService } from '@/services/auth';
+import { handleAuthCallbackUrl, logout as logoutService } from '@/services/auth';
 import type { UserProfile, UserRole } from '@/types/database';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -14,7 +17,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [companyName, setCompanyName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const requestIdRef = useRef(0);
+  const processedUrlsRef = useRef<Set<string>>(new Set());
 
   const loadUserProfile = useCallback(async (currentSession: Session | null) => {
     const currentReqId = ++requestIdRef.current;
@@ -44,6 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setProfile(null);
         setCompanyName(null);
+        setIsPasswordRecovery(false);
         setAuthError('Acesso desativado ou indisponível. Procure um administrador da empresa.');
         setLoading(false);
         return;
@@ -77,6 +84,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const processAuthUrl = useCallback(
+    async (url: string): Promise<'recovery' | 'authenticated' | 'confirmed' | 'error' | 'ignored'> => {
+      if (!url || processedUrlsRef.current.has(url)) {
+        return 'ignored';
+      }
+      processedUrlsRef.current.add(url);
+
+      const res = await handleAuthCallbackUrl(url);
+      if (!res.handled) {
+        return 'ignored';
+      }
+
+      if (res.error) {
+        setAuthError(res.error);
+        return 'error';
+      }
+
+      if (res.type === 'recovery') {
+        setIsPasswordRecovery(true);
+        const { data } = await supabase.auth.getSession();
+        await loadUserProfile(data.session);
+        return 'recovery';
+      }
+
+      if (res.hasSession) {
+        setAuthNotice('E-mail confirmado com sucesso! Sessão iniciada.');
+        const { data } = await supabase.auth.getSession();
+        await loadUserProfile(data.session);
+        return 'authenticated';
+      }
+
+      setAuthNotice('E-mail confirmado com sucesso! Agora você já pode entrar.');
+      return 'confirmed';
+    },
+    [loadUserProfile],
+  );
+
   useEffect(() => {
     let active = true;
 
@@ -92,19 +136,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
+
       if (nextSession) {
         setLoading(true);
       }
       void loadUserProfile(nextSession);
     });
 
+    let appUrlHandle: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      void CapacitorApp.getLaunchUrl()
+        .then((launch) => {
+          if (active && launch?.url) {
+            void processAuthUrl(launch.url);
+          }
+        })
+        .catch(() => undefined);
+
+      void CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+        if (active && url) {
+          void processAuthUrl(url);
+        }
+      })
+        .then((handle) => {
+          if (active) {
+            appUrlHandle = handle;
+          } else {
+            void handle.remove();
+          }
+        })
+        .catch(() => undefined);
+    } else if (typeof window !== 'undefined' && window.location.pathname !== '/auth/callback') {
+      const parsedWeb = parseAuthCallbackUrl(window.location.href);
+      if (parsedWeb.code || parsedWeb.tokenHash || (parsedWeb.accessToken && parsedWeb.refreshToken)) {
+        const href = window.location.href;
+        void Promise.resolve().then(() => {
+          if (active) {
+            void processAuthUrl(href);
+          }
+        });
+      }
+    }
+
     return () => {
       active = false;
       subscription.unsubscribe();
+      if (appUrlHandle) {
+        void appUrlHandle.remove();
+      }
     };
-  }, [loadUserProfile]);
+  }, [loadUserProfile, processAuthUrl]);
 
   const refreshProfile = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -118,9 +206,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
     setCompanyName(null);
     setAuthError(null);
+    setAuthNotice(null);
+    setIsPasswordRecovery(false);
   }, []);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
+  const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
+  const clearPasswordRecovery = useCallback(() => setIsPasswordRecovery(false), []);
 
   const value = useMemo(() => {
     const role: UserRole | null = profile?.role ?? null;
@@ -134,13 +226,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isAuthenticated,
       isManagerOrAdmin: role === 'admin' || role === 'manager',
       isAdmin: role === 'admin',
+      isPasswordRecovery,
       loading,
       authError,
+      authNotice,
       clearAuthError,
+      clearAuthNotice,
+      clearPasswordRecovery,
+      processAuthUrl,
       refreshProfile,
       signOut,
     };
-  }, [authError, clearAuthError, companyName, loading, profile, refreshProfile, session, signOut, user]);
+  }, [
+    authError,
+    authNotice,
+    clearAuthError,
+    clearAuthNotice,
+    clearPasswordRecovery,
+    companyName,
+    isPasswordRecovery,
+    loading,
+    processAuthUrl,
+    profile,
+    refreshProfile,
+    session,
+    signOut,
+    user,
+  ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

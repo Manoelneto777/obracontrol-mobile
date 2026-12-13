@@ -1,5 +1,5 @@
 import { actionError, getTenantContext, requireProjectManager } from '@/lib/auth';
-import { parseDailyWorkReport } from '@/lib/rdo';
+import { compressRdoPhoto, parseDailyWorkReport, RDO_PHOTOS_BUCKET } from '@/lib/rdo';
 import { isUuid } from '@/lib/validation';
 import type { DailyWorkReportWithDetails, SiteCondition } from '@/types/database';
 
@@ -14,6 +14,26 @@ export interface RdoFilters {
   startDate?: string | null;
   endDate?: string | null;
   condition?: SiteCondition | 'all' | null;
+}
+
+export interface RdoPhoto {
+  name: string;
+  path: string;
+  signedUrl: string;
+  createdAt?: string | null;
+}
+
+export interface RdoPhotoListResult {
+  photos: RdoPhoto[];
+  storageUnavailable?: boolean;
+  error?: string;
+}
+
+export interface RdoPhotoUploadResult {
+  success: boolean;
+  uploaded: number;
+  failed: number;
+  error?: string;
 }
 
 export async function getDailyReports(filters: RdoFilters = {}): Promise<DailyWorkReportWithDetails[]> {
@@ -172,7 +192,11 @@ export async function saveDailyReport(id: string | null, form: FormData): Promis
         return { error: 'Não foi possível atualizar o RDO.' };
       }
 
-      return { success: true, reportId: data?.id };
+      if (!data) {
+        return { error: 'RDO não encontrado ou alteração não permitida.' };
+      }
+
+      return { success: true, reportId: data.id };
     }
 
     const { data, error } = await supabase
@@ -207,14 +231,200 @@ export async function deleteDailyReport(id: string): Promise<RdoActionState> {
     const { supabase, companyId, profile } = await getTenantContext();
     requireProjectManager(profile.role);
 
-    const { error } = await supabase.from('daily_work_reports').delete().eq('id', id).eq('company_id', companyId);
+    const { data, error } = await supabase
+      .from('daily_work_reports')
+      .delete()
+      .eq('id', id)
+      .eq('company_id', companyId)
+      .select('id')
+      .maybeSingle();
 
-    if (error) {
-      return { error: 'Não foi possível excluir o RDO.' };
+    if (error || !data) {
+      return { error: 'RDO não encontrado ou exclusão não permitida.' };
+    }
+
+    // Limpeza best-effort das fotos do RDO no Storage
+    try {
+      const folder = `${companyId}/${id}`;
+      const { data: files } = await supabase.storage.from(RDO_PHOTOS_BUCKET).list(folder, { limit: 100 });
+      const paths = (files ?? [])
+        .filter((f) => Boolean(f.name) && !f.name.startsWith('.'))
+        .map((f) => `${folder}/${f.name}`);
+      if (paths.length > 0) {
+        await supabase.storage.from(RDO_PHOTOS_BUCKET).remove(paths);
+      }
+    } catch {
+      // Bucket pode ainda não estar provisionado; não falha a exclusão do registro principal.
     }
 
     return { success: true };
   } catch (error) {
     return actionError(error, 'Não foi possível excluir o RDO.');
+  }
+}
+
+export async function listDailyReportPhotos(reportId: string): Promise<RdoPhotoListResult> {
+  if (!isUuid(reportId)) {
+    return { photos: [], error: 'RDO inválido.' };
+  }
+
+  try {
+    const { supabase, companyId } = await getTenantContext();
+    const folder = `${companyId}/${reportId}`;
+
+    const { data: files, error } = await supabase.storage.from(RDO_PHOTOS_BUCKET).list(folder, {
+      limit: 50,
+      sortBy: { column: 'created_at', order: 'asc' },
+    });
+
+    if (error) {
+      const bucketMissing = /not found|does not exist/i.test(error.message);
+      return {
+        photos: [],
+        storageUnavailable: bucketMissing,
+        error: bucketMissing
+          ? 'Bucket de fotos (rdo-photos) não configurado no Supabase Storage.'
+          : 'Não foi possível carregar as fotos do RDO.',
+      };
+    }
+
+    const validFiles = (files ?? []).filter((f) => Boolean(f.name) && !f.name.startsWith('.') && f.id !== null);
+    if (validFiles.length === 0) {
+      return { photos: [] };
+    }
+
+    const paths = validFiles.map((f) => `${folder}/${f.name}`);
+    const { data: signed, error: signError } = await supabase.storage
+      .from(RDO_PHOTOS_BUCKET)
+      .createSignedUrls(paths, 3600);
+
+    if (signError || !signed) {
+      return { photos: [], error: 'Não foi possível gerar links das fotos do RDO.' };
+    }
+
+    const signedByPath = new Map<string, string>();
+    for (const item of signed) {
+      if (item.path && item.signedUrl) {
+        signedByPath.set(item.path, item.signedUrl);
+      }
+    }
+
+    const photos: RdoPhoto[] = [];
+    for (const file of validFiles) {
+      const fullPath = `${folder}/${file.name}`;
+      const signedUrl = signedByPath.get(fullPath);
+      if (signedUrl) {
+        photos.push({
+          name: file.name,
+          path: fullPath,
+          signedUrl,
+          createdAt: file.created_at ?? null,
+        });
+      }
+    }
+
+    return { photos };
+  } catch (error) {
+    return {
+      photos: [],
+      error: error instanceof Error ? error.message : 'Erro ao listar fotos do RDO.',
+    };
+  }
+}
+
+export async function uploadDailyReportPhotos(reportId: string, files: File[]): Promise<RdoPhotoUploadResult> {
+  if (!isUuid(reportId)) {
+    return { success: false, uploaded: 0, failed: files.length, error: 'RDO inválido.' };
+  }
+  if (files.length === 0) {
+    return { success: true, uploaded: 0, failed: 0 };
+  }
+
+  try {
+    const { supabase, companyId, profile } = await getTenantContext();
+    requireProjectManager(profile.role);
+
+    const { data: report } = await supabase
+      .from('daily_work_reports')
+      .select('id')
+      .eq('id', reportId)
+      .eq('company_id', companyId)
+      .maybeSingle();
+
+    if (!report) {
+      return {
+        success: false,
+        uploaded: 0,
+        failed: files.length,
+        error: 'RDO não encontrado na empresa.',
+      };
+    }
+
+    let uploaded = 0;
+    let failed = 0;
+    let firstError: string | undefined;
+
+    for (let index = 0; index < files.length; index++) {
+      try {
+        const prepared = await compressRdoPhoto(files[index]);
+        const uniqueSuffix =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID().slice(0, 8)
+            : Math.random().toString(36).slice(2, 10);
+        const filePath = `${companyId}/${reportId}/${Date.now()}-${index}-${uniqueSuffix}.${prepared.extension}`;
+
+        const { error: uploadError } = await supabase.storage.from(RDO_PHOTOS_BUCKET).upload(filePath, prepared.blob, {
+          contentType: prepared.contentType,
+          cacheControl: '3600',
+          upsert: false,
+        });
+
+        if (uploadError) {
+          failed++;
+          firstError ??= /bucket not found/i.test(uploadError.message)
+            ? 'Bucket rdo-photos não encontrado no Supabase Storage.'
+            : uploadError.message;
+        } else {
+          uploaded++;
+        }
+      } catch (err) {
+        failed++;
+        firstError ??= err instanceof Error ? err.message : 'Falha ao preparar foto.';
+      }
+    }
+
+    return {
+      success: failed === 0,
+      uploaded,
+      failed,
+      error: failed > 0 ? firstError || `${failed} foto(s) não puderam ser enviadas.` : undefined,
+    };
+  } catch (error) {
+    const res = actionError(error, 'Não foi possível enviar as fotos do RDO.');
+    return { success: false, uploaded: 0, failed: files.length, error: res.error };
+  }
+}
+
+export async function deleteDailyReportPhoto(photoPath: string): Promise<RdoActionState> {
+  if (!photoPath || photoPath.includes('..')) {
+    return { error: 'Caminho de foto inválido.' };
+  }
+
+  try {
+    const { supabase, companyId, profile } = await getTenantContext();
+    requireProjectManager(profile.role);
+
+    if (!photoPath.startsWith(`${companyId}/`)) {
+      return { error: 'Acesso não permitido a esta foto.' };
+    }
+
+    const { error } = await supabase.storage.from(RDO_PHOTOS_BUCKET).remove([photoPath]);
+    if (error) {
+      return { error: 'Não foi possível remover a foto do Storage.' };
+    }
+
+    return { success: true };
+  } catch (error) {
+    return actionError(error, 'Não foi possível remover a foto.');
   }
 }

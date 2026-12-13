@@ -1,13 +1,16 @@
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import React from 'react';
-import { Navigate, Route } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Navigate, Route, useLocation, useNavigate } from 'react-router-dom';
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/auth-context';
 import { TabsLayout } from '@/layouts/TabsLayout';
+import AuthCallbackPage from '@/pages/AuthCallbackPage';
 import LoginPage from '@/pages/LoginPage';
+import ResetPasswordPage from '@/pages/ResetPasswordPage';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -33,13 +36,30 @@ import './theme/variables.css';
 
 setupIonicReact();
 
+const RecoveryRouteWatcher: React.FC = () => {
+  const { isPasswordRecovery } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isPasswordRecovery && location.pathname !== '/reset-password') {
+      navigate('/reset-password', { replace: true });
+    }
+  }, [isPasswordRecovery, location.pathname, navigate]);
+
+  return null;
+};
+
 const App: React.FC = () => (
   <ThemeProvider>
     <AuthProvider>
       <IonApp>
         <IonReactRouter>
+          <RecoveryRouteWatcher />
           <IonRouterOutlet>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route
               path="/tabs/*"
               element={

@@ -12,9 +12,14 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isManagerOrAdmin: boolean;
   isAdmin: boolean;
+  isPasswordRecovery: boolean;
   loading: boolean;
   authError: string | null;
+  authNotice: string | null;
   clearAuthError: () => void;
+  clearAuthNotice: () => void;
+  clearPasswordRecovery: () => void;
+  processAuthUrl: (url: string) => Promise<'recovery' | 'authenticated' | 'confirmed' | 'error' | 'ignored'>;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
