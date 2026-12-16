@@ -1,50 +1,50 @@
 import {
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
-  IonCol,
   IonContent,
   IonFab,
   IonFabButton,
-  IonGrid,
   IonHeader,
   IonIcon,
   IonInput,
-  IonItem,
   IonList,
   IonModal,
   IonPage,
   IonRefresher,
   IonRefresherContent,
-  IonRow,
   IonSelect,
   IonSelectOption,
   IonSpinner,
-  IonText,
   IonTitle,
   IonToast,
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline, banOutline } from 'ionicons/icons';
+import { addOutline, arrowDownOutline, arrowUpOutline, banOutline, removeOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
+import {
+  AppCard,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonList,
+  StatusChip,
+  type StatusChipType,
+} from '@/components/ui';
 import { expenseAmountInput, expenseCategories, expenseStatuses, formatMoney } from '@/lib/finance';
 import { todayInSaoPaulo } from '@/lib/task-planning';
 import { cancelExpense, getFinance, saveExpense } from '@/services/finance';
 import { getProjects } from '@/services/projects';
 import type { Expense, ExpenseCategory, ExpenseStatus, FinancialSummary, Project } from '@/types/database';
 
-const STATUS_COLORS: Record<ExpenseStatus, string> = {
+import './FinanceiroPage.css';
+
+const STATUS_CHIP_TYPES: Record<ExpenseStatus, StatusChipType> = {
   pending: 'warning',
   paid: 'success',
-  cancelled: 'medium',
+  cancelled: 'neutral',
 };
 
 const FinanceiroPage: React.FC = () => {
@@ -181,27 +181,40 @@ const FinanceiroPage: React.FC = () => {
 
   const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? 'Obra';
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const balanceCents = summary ? BigInt(summary.balance_cents) : BigInt(0);
+  const balanceTone = balanceCents < 0n ? 'negative' : balanceCents > 0n ? 'positive' : 'neutral';
+  const balanceIcon = balanceCents < 0n ? arrowDownOutline : balanceCents > 0n ? arrowUpOutline : removeOutline;
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonButtons slot="start">
-            <IonBackButton defaultHref="/tabs/mais" />
-          </IonButtons>
-          <IonTitle>Financeiro</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
-          <div style={{ display: 'flex', gap: '6px', padding: '4px 10px' }}>
+      <IonContent fullscreen>
+        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
+
+        <div className="oc-finance-header">
+          <PageHeader
+            actions={
+              <IonButtons>
+                <IonBackButton defaultHref="/tabs/mais" />
+              </IonButtons>
+            }
+            title="Financeiro"
+          />
+        </div>
+
+        <div className="oc-finance-controls">
+          <div className="oc-finance-filter-fields">
             <IonSelect
               aria-label="Obra"
+              className="oc-finance-filter"
+              fill="outline"
               interface="popover"
               value={projectFilter}
               onIonChange={(e) => {
                 setPage(1);
                 setProjectFilter(e.detail.value);
               }}
-              style={{ flex: 1 }}
             >
               <IonSelectOption value="all">Todas obras</IonSelectOption>
               {projects.map((p) => (
@@ -213,13 +226,14 @@ const FinanceiroPage: React.FC = () => {
 
             <IonSelect
               aria-label="Status"
+              className="oc-finance-filter"
+              fill="outline"
               interface="popover"
               value={statusFilter}
               onIonChange={(e) => {
                 setPage(1);
                 setStatusFilter(e.detail.value as ExpenseStatus | 'active' | 'all');
               }}
-              style={{ flex: 1 }}
             >
               <IonSelectOption value="active">Ativas</IonSelectOption>
               <IonSelectOption value="pending">A pagar</IonSelectOption>
@@ -230,13 +244,14 @@ const FinanceiroPage: React.FC = () => {
 
             <IonSelect
               aria-label="Categoria"
+              className="oc-finance-filter"
+              fill="outline"
               interface="popover"
               value={categoryFilter}
               onIonChange={(e) => {
                 setPage(1);
                 setCategoryFilter(e.detail.value as ExpenseCategory | 'all');
               }}
-              style={{ flex: 1 }}
             >
               <IonSelectOption value="all">Categorias</IonSelectOption>
               {Object.entries(expenseCategories).map(([k, v]) => (
@@ -246,119 +261,80 @@ const FinanceiroPage: React.FC = () => {
               ))}
             </IonSelect>
           </div>
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent>
-        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
-          <IonRefresherContent />
-        </IonRefresher>
+        </div>
 
         {summary && (
-          <IonGrid className="ion-padding-horizontal ion-padding-top">
-            <IonRow>
-              <IonCol size="6">
-                <IonCard style={{ margin: 0 }}>
-                  <IonCardContent>
-                    <IonText color="medium">
-                      <small>Orçamento</small>
-                    </IonText>
-                    <div style={{ fontWeight: 700 }}>{formatMoney(summary.budget_cents)}</div>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
-              <IonCol size="6">
-                <IonCard style={{ margin: 0 }}>
-                  <IonCardContent>
-                    <IonText color="medium">
-                      <small>Saldo</small>
-                    </IonText>
-                    <div
-                      style={{
-                        fontWeight: 700,
-                        color: BigInt(summary.balance_cents) < 0n ? 'var(--ion-color-danger)' : undefined,
-                      }}
-                    >
-                      {formatMoney(summary.balance_cents)}
-                    </div>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
-            </IonRow>
-            <IonRow className="ion-margin-top">
-              <IonCol size="6">
-                <IonCard style={{ margin: 0 }}>
-                  <IonCardContent>
-                    <IonText color="success">
-                      <small>Pago</small>
-                    </IonText>
-                    <div style={{ fontWeight: 700 }}>{formatMoney(summary.paid_cents)}</div>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
-              <IonCol size="6">
-                <IonCard style={{ margin: 0 }}>
-                  <IonCardContent>
-                    <IonText color="warning">
-                      <small>A pagar</small>
-                    </IonText>
-                    <div style={{ fontWeight: 700 }}>{formatMoney(summary.pending_cents)}</div>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
-            </IonRow>
-          </IonGrid>
+          <div className="oc-finance-summary">
+            <AppCard className="oc-finance-summary-card" title="Orçamento">
+              <strong className="oc-finance-summary-value num">{formatMoney(summary.budget_cents)}</strong>
+            </AppCard>
+            <AppCard className="oc-finance-summary-card" title="Saldo">
+              <div className={`oc-finance-balance oc-finance-balance--${balanceTone}`}>
+                <IonIcon aria-hidden="true" icon={balanceIcon} />
+                <strong className="oc-finance-summary-value num">
+                  {balanceCents > 0n ? '+' : ''}
+                  {formatMoney(summary.balance_cents)}
+                </strong>
+              </div>
+            </AppCard>
+            <AppCard className="oc-finance-summary-card" title="Pago">
+              <strong className="oc-finance-summary-value num">{formatMoney(summary.paid_cents)}</strong>
+            </AppCard>
+            <AppCard className="oc-finance-summary-card" title="A pagar">
+              <strong className="oc-finance-summary-value num">{formatMoney(summary.pending_cents)}</strong>
+            </AppCard>
+          </div>
         )}
 
         {loading ? (
-          <div className="ion-padding ion-text-center">
-            <IonSpinner name="crescent" />
+          <div className="oc-finance-loading">
+            <SkeletonList count={3} />
           </div>
         ) : error ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="danger">{error}</IonText>
-          </div>
+          <ErrorState description={error} title="Não foi possível carregar o financeiro" />
         ) : expenses.length === 0 ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="medium">Nenhuma despesa encontrada.</IonText>
-          </div>
+          <EmptyState
+            description="Tente alterar os filtros ou registre uma despesa."
+            title="Nenhuma despesa encontrada."
+          />
         ) : (
           <>
-            {expenses.map((exp) => (
-              <IonCard key={exp.id} button={exp.payment_status !== 'cancelled'} onClick={() => openEditModal(exp)}>
-                <IonCardHeader>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <IonCardTitle style={{ fontSize: '1rem' }}>{exp.description}</IonCardTitle>
-                      <IonCardSubtitle>
-                        {projectName(exp.project_id)} · {expenseCategories[exp.category]}
-                      </IonCardSubtitle>
-                    </div>
-                    <IonBadge color={STATUS_COLORS[exp.payment_status]}>{expenseStatuses[exp.payment_status]}</IonBadge>
-                  </div>
-                </IonCardHeader>
-                <IonCardContent>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div className="oc-finance-expense-list">
+              {expenses.map((exp) => {
+                const cardProps = {
+                  className: 'oc-finance-expense-card',
+                  meta: `${projectName(exp.project_id)} · ${expenseCategories[exp.category]}`,
+                  title: exp.description,
+                  trailing: (
+                    <StatusChip
+                      label={expenseStatuses[exp.payment_status]}
+                      status={STATUS_CHIP_TYPES[exp.payment_status]}
+                    />
+                  ),
+                };
+                const cardContent = (
+                  <div className="oc-finance-expense-details">
                     <span>{exp.expense_date.split('-').reverse().join('/')}</span>
-                    <strong>{formatMoney(exp.amount_cents)}</strong>
+                    <strong className="num">{formatMoney(exp.amount_cents)}</strong>
                   </div>
-                </IonCardContent>
-              </IonCard>
-            ))}
+                );
+
+                return exp.payment_status === 'cancelled' ? (
+                  <AppCard key={exp.id} {...cardProps}>
+                    {cardContent}
+                  </AppCard>
+                ) : (
+                  <AppCard key={exp.id} {...cardProps} onClick={() => openEditModal(exp)}>
+                    {cardContent}
+                  </AppCard>
+                );
+              })}
+            </div>
 
             {totalPages > 1 && (
-              <div
-                className="ion-padding"
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
+              <div className="oc-finance-pagination">
                 <IonButton
+                  className="oc-finance-page-button"
                   size="small"
                   fill="outline"
                   disabled={page <= 1}
@@ -370,6 +346,7 @@ const FinanceiroPage: React.FC = () => {
                   Página {page} de {totalPages}
                 </span>
                 <IonButton
+                  className="oc-finance-page-button"
                   size="small"
                   fill="outline"
                   disabled={page >= totalPages}
@@ -393,97 +370,100 @@ const FinanceiroPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>{editing ? 'Editar Despesa' : 'Nova Despesa'}</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setModalOpen(false)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setModalOpen(false)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           <IonContent className="ion-padding">
             <form onSubmit={handleSave}>
-              <IonList>
-                <IonItem>
-                  <IonSelect
-                    label="Obra"
-                    labelPlacement="stacked"
-                    value={projectId}
-                    disabled={Boolean(editing)}
-                    onIonChange={(e) => setProjectId(e.detail.value)}
-                  >
-                    {projects.map((p) => (
-                      <IonSelectOption key={p.id} value={p.id}>
-                        {p.name}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+              <IonList className="oc-finance-form-fields">
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Obra"
+                  labelPlacement="stacked"
+                  value={projectId}
+                  disabled={Boolean(editing)}
+                  onIonChange={(e) => setProjectId(e.detail.value)}
+                >
+                  {projects.map((p) => (
+                    <IonSelectOption key={p.id} value={p.id}>
+                      {p.name}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonInput
-                    label="Descrição"
-                    labelPlacement="stacked"
-                    value={description}
-                    required
-                    onIonInput={(e) => setDescription(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Descrição"
+                  labelPlacement="stacked"
+                  value={description}
+                  required
+                  onIonInput={(e) => setDescription(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonSelect
-                    label="Categoria"
-                    labelPlacement="stacked"
-                    value={category}
-                    onIonChange={(e) => setCategory(e.detail.value as ExpenseCategory)}
-                  >
-                    {Object.entries(expenseCategories).map(([k, v]) => (
-                      <IonSelectOption key={k} value={k}>
-                        {v}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Categoria"
+                  labelPlacement="stacked"
+                  value={category}
+                  onIonChange={(e) => setCategory(e.detail.value as ExpenseCategory)}
+                >
+                  {Object.entries(expenseCategories).map(([k, v]) => (
+                    <IonSelectOption key={k} value={k}>
+                      {v}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonInput
-                    label="Valor (R$)"
-                    labelPlacement="stacked"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={amount}
-                    required
-                    onIonInput={(e) => setAmount(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Valor (R$)"
+                  labelPlacement="stacked"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={amount}
+                  required
+                  onIonInput={(e) => setAmount(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonInput
-                    label="Data da despesa"
-                    labelPlacement="stacked"
-                    type="date"
-                    value={expenseDate}
-                    required
-                    onIonInput={(e) => setExpenseDate(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Data da despesa"
+                  labelPlacement="stacked"
+                  type="date"
+                  value={expenseDate}
+                  required
+                  onIonInput={(e) => setExpenseDate(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonSelect
-                    label="Pagamento"
-                    labelPlacement="stacked"
-                    value={paymentStatus}
-                    onIonChange={(e) => setPaymentStatus(e.detail.value as 'pending' | 'paid')}
-                  >
-                    <IonSelectOption value="pending">A pagar</IonSelectOption>
-                    <IonSelectOption value="paid">Pago</IonSelectOption>
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Pagamento"
+                  labelPlacement="stacked"
+                  value={paymentStatus}
+                  onIonChange={(e) => setPaymentStatus(e.detail.value as 'pending' | 'paid')}
+                >
+                  <IonSelectOption value="pending">A pagar</IonSelectOption>
+                  <IonSelectOption value="paid">Pago</IonSelectOption>
+                </IonSelect>
               </IonList>
 
-              <div className="ion-padding-top" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <IonButton expand="block" type="submit" disabled={saving || !projectId}>
+              <div className="oc-finance-modal-actions ion-padding-top">
+                <IonButton className="oc-cta" expand="block" type="submit" disabled={saving || !projectId}>
                   {saving ? <IonSpinner name="crescent" /> : 'Salvar Despesa'}
                 </IonButton>
                 {editing && (
                   <IonButton
+                    className="oc-finance-cancel-button"
                     expand="block"
                     color="danger"
                     fill="outline"

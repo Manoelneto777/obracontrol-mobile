@@ -1,0 +1,192 @@
+.oc-finance-header,
+.oc-finance-controls,
+.oc-finance-summary,
+.oc-finance-loading,
+.oc-finance-expense-list,
+.oc-finance-pagination {
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.oc-finance-header ion-back-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-finance-controls {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+}
+
+.oc-finance-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.oc-finance-filter {
+  min-width: 0;
+  min-height: 56px;
+}
+
+.oc-finance-filter:last-child {
+  grid-column: 1 / -1;
+}
+
+.oc-finance-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.oc-finance-summary-card {
+  min-width: 0;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.oc-finance-summary-card .oc-app-card__title {
+  color: var(--text-soft);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.oc-finance-summary-value {
+  display: block;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 3.8vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.oc-finance-balance {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.oc-finance-balance ion-icon {
+  flex: 0 0 auto;
+  font-size: 20px;
+}
+
+.oc-finance-balance--positive {
+  color: var(--text-success);
+}
+
+.oc-finance-balance--negative {
+  color: var(--text-danger);
+}
+
+.oc-finance-balance--neutral {
+  color: var(--text-soft);
+}
+
+.oc-finance-loading,
+.oc-finance-expense-list {
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+.oc-finance-loading .oc-skeleton-item {
+  min-height: 112px;
+}
+
+.oc-finance-expense-list {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: calc(var(--space-6) + 72px);
+}
+
+.oc-finance-expense-card {
+  min-height: 112px;
+  align-items: flex-start;
+}
+
+.oc-finance-expense-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-finance-expense-card .oc-app-card__trailing {
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.oc-finance-expense-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-finance-expense-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.oc-finance-expense-details strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.oc-finance-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--text-soft);
+}
+
+.oc-finance-page-button {
+  min-height: 44px;
+}
+
+.oc-finance-page-button::part(native) {
+  min-height: 44px;
+}
+
+.oc-finance-form-fields {
+  --background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.oc-finance-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oc-finance-cancel-button {
+  min-height: 56px;
+}
+
+.oc-finance-cancel-button::part(native) {
+  min-height: 56px;
+}
+
+@media (min-width: 900px) {
+  .oc-finance-filter-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .oc-finance-filter:last-child {
+    grid-column: auto;
+  }
+}

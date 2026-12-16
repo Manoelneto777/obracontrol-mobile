@@ -97,7 +97,17 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes, incluindo os testes existentes do RDO. Build moderno: 1,785.64 kB JS e 84.75 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/rdo`, filtros, detalhes, formulários, câmera/galeria, preview e confirmações não foram verificados visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px.
 
+### Financeiro
+
+- Migrada `FinanceiroPage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState`.
+- Os 17 estilos inline estáticos foram extraídos para `FinanceiroPage.css`; não havia hex hardcoded e a tela continua sem cores hex.
+- Resumos e despesas usam números de destaque com `.num`. Saldo positivo/negativo/neutro apresenta sinal, ícone e cor sem mudar o cálculo; `formatMoney` existente permaneceu intacto.
+- Cartões de lançamentos cancelados continuam não interativos; lançamentos editáveis mantêm o mesmo handler. Filtros/paginação, `IonBackButton` com o mesmo `defaultHref`, formulário, FAB e toast mantidos.
+- Formulário usa `oc-field`, CTA `oc-cta` e botão secundário destrutivo `color="danger"`.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.47 kB JS e 87.66 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/mais/financeiro` não foi verificada visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, inclusive saldo negativo/positivo, filtros, paginação, FAB e modal.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **Financeiro**; depois Equipe, Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **Equipe**; depois Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.
