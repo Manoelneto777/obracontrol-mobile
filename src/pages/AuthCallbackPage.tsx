@@ -1,8 +1,11 @@
-import { IonContent, IonPage, IonSpinner, IonText } from '@ionic/react';
+import { IonContent, IonPage, IonSpinner } from '@ionic/react';
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { PageHeader } from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
+
+import './AuthCallbackPage.css';
 
 const AuthCallbackPage: React.FC = () => {
   const navigate = useNavigate();
@@ -32,19 +35,11 @@ const AuthCallbackPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonContent className="ion-padding">
-        <div
-          style={{
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '12px',
-          }}
-        >
-          <IonSpinner name="crescent" />
-          <IonText color="medium">Validando link de autenticação...</IonText>
+      <IonContent fullscreen>
+        <PageHeader title="Autenticação" />
+        <div aria-live="polite" className="oc-auth-callback-loading" role="status">
+          <IonSpinner aria-hidden="true" color="primary" name="crescent" />
+          <span>Validando link de autenticação...</span>
         </div>
       </IonContent>
     </IonPage>

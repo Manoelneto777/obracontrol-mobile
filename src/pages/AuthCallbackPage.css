@@ -1,0 +1,15 @@
+.oc-auth-callback-loading {
+  display: flex;
+  min-height: 60vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--text-soft);
+  font-size: 14px;
+  text-align: center;
+}
+
+.oc-auth-callback-loading ion-spinner {
+  font-size: 32px;
+}

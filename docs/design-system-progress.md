@@ -67,7 +67,7 @@
 - Tentativa de abrir `/tabs/obras` no navegador foi redirecionada a `/login`; sem sessão, a verificação visual autenticada não foi possível.
 - Conferência manual pendente: `/tabs/obras` em 390×844 e 1280×800, claro/escuro e `html { font-size: 20px }`; validar safe area/tab bar, hero, busca ao rolar, filtros, cartões/estados, foco/alvos, modal e FAB/refresher/toast.
 
-## Fase 4 — Em andamento
+## Fase 4 — Concluída
 
 ### Tarefas
 
@@ -144,7 +144,23 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.60 kB JS e 92.98 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/reset-password` não foi verificada visualmente por falta de sessão/token de recuperação. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, sucesso, erros de senha/conexão e link inválido/expirado.
 
+### Callback de autenticação
+
+- Migrada `AuthCallbackPage` com `PageHeader` e status de carregamento acessível; o spinner e a mensagem permanecem centralizados.
+- O estilo inline foi extraído para `AuthCallbackPage.css`; não havia hex hardcoded e a tela/folha continuam sem cores hex nem estilos inline.
+- Processamento da URL, efeito, destinos de navegação e chamadas de autenticação foram preservados.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.61 kB JS e 93.22 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/auth/callback` não foi validada visualmente com URL real de autenticação. Conferir em 390×844 e 1280×800, claro/escuro, mensagem/spinner e redirecionamentos de sucesso, recuperação e falha.
+
+### Fechamento da Fase 4
+
+- Concluídas as telas restantes da auditoria nesta fase: Tarefas, EPIs, RDO, Financeiro, Equipe, Mais, Auditoria, Redefinir senha e Callback de autenticação. Obras já havia sido migrada como piloto na Fase 3.
+- Login, serviços, lógica de dados, FABs, alertas/toasts e branding nativo permaneceram fora das alterações.
+- Não existe tela/rota Perfil independente no inventário auditado.
+- Inspeção visual autenticada permanece pendente nas rotas protegidas; o ambiente redireciona para Login sem sessão. Não foi feita validação real do fluxo de recuperação/callback sem URL válida.
+- Conferência manual consolidada: rotas de Obras, Tarefas, EPIs, RDO, Financeiro, Equipe, Mais e Auditoria; `/reset-password` com link válido/inválido; `/auth/callback` com sucesso/recuperação/falha. Em cada tela, conferir 390×844 e 1280×800, tema claro/escuro e `html { font-size: 20px }`; validar safe area, scroll, foco/alvos, estados, modais/FABs/refresher e navegação.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **Callback de autenticação**; manter Login intocado. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima etapa solicitada pelo plano: **Fase 5 — limpeza e fechamento**. Não iniciada nesta execução.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.
