@@ -88,7 +88,16 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.28 kB JS e 81.39 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/epis` e os modais não foram verificados visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, incluindo papéis gestor/membro, histórico e formulários.
 
+### RDO
+
+- Migrada `RdoPage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState`.
+- Os 41 estilos inline estáticos foram extraídos para `RdoPage.css`; não havia hex hardcoded e a tela continua sem cores hex.
+- Filtros agora ficam em faixa sticky; cartões exibem condição com ícone/texto. Loading inicial, vazio e erro usam componentes base. Formulários adotam `oc-field`/`oc-cta`; fotos têm layout responsivo e controles de remoção com alvo 44px.
+- A imagem de preview tornou-se botão acessível por teclado, preservando a seleção da mesma foto. Uploads, estado, handlers, chamadas, `IonFab`, `IonAlert` e `IonToast` foram preservados.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes, incluindo os testes existentes do RDO. Build moderno: 1,785.64 kB JS e 84.75 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/rdo`, filtros, detalhes, formulários, câmera/galeria, preview e confirmações não foram verificados visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **RDO**; depois Financeiro, Equipe, Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **Financeiro**; depois Equipe, Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

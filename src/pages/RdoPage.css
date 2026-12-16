@@ -1,0 +1,256 @@
+.oc-rdo-controls {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+}
+
+.oc-rdo-filter-fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.oc-rdo-filter {
+  min-height: 56px;
+}
+
+.oc-rdo-content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding-bottom: var(--space-4);
+}
+
+.oc-rdo-content--manager {
+  padding-bottom: 84px;
+}
+
+.oc-rdo-loading,
+.oc-rdo-report-list {
+  padding: var(--space-4);
+}
+
+.oc-rdo-loading .oc-skeleton-item {
+  min-height: 160px;
+}
+
+.oc-rdo-report-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.oc-rdo-report-card {
+  min-height: 160px;
+  align-items: flex-start;
+}
+
+.oc-rdo-report-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-rdo-report-card .oc-app-card__trailing {
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.oc-rdo-report-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-rdo-report-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+  font-size: 0.85rem;
+}
+
+.oc-rdo-report-summary ion-icon {
+  color: var(--action);
+  vertical-align: middle;
+}
+
+.oc-rdo-activities-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.oc-rdo-file-input {
+  display: none;
+}
+
+.oc-rdo-detail-title {
+  margin: 0 0 var(--space-4);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.oc-rdo-photos-section {
+  margin-top: 20px;
+}
+
+.oc-rdo-photo-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.oc-rdo-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oc-rdo-photo-action {
+  min-height: 44px;
+}
+
+.oc-rdo-photo-action::part(native) {
+  min-height: 44px;
+}
+
+.oc-rdo-upload-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.oc-rdo-photo-message {
+  display: block;
+  padding: 6px 0;
+}
+
+.oc-rdo-no-photos {
+  margin: 4px 0;
+  font-size: 0.88rem;
+}
+
+.oc-rdo-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.oc-rdo-photo-tile {
+  position: relative;
+  min-width: 0;
+}
+
+.oc-rdo-photo-preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  cursor: pointer;
+}
+
+.oc-rdo-photo-preview:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.oc-rdo-photo-image {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-chip);
+  object-fit: cover;
+}
+
+.oc-rdo-photo-image--detail {
+  height: 96px;
+}
+
+.oc-rdo-photo-image--form {
+  height: 80px;
+}
+
+.oc-rdo-photo-delete {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  --padding-start: 4px;
+  --padding-end: 4px;
+}
+
+.oc-rdo-photo-delete::part(native) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-rdo-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-6);
+}
+
+.oc-rdo-action-button {
+  min-height: 48px;
+}
+
+.oc-rdo-action-button::part(native) {
+  min-height: 48px;
+}
+
+.oc-rdo-form-fields {
+  --background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.oc-rdo-form-photos {
+  margin-top: var(--space-3);
+}
+
+.oc-rdo-photo-note {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.oc-rdo-saved-photos {
+  margin-bottom: 10px;
+}
+
+.oc-rdo-save-button {
+  margin-top: var(--space-4);
+}
+
+.oc-rdo-photo-preview-modal {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.oc-rdo-photo-full {
+  max-width: 100%;
+  max-height: 75vh;
+  border-radius: var(--radius-chip);
+  object-fit: contain;
+}
+
+@media (min-width: 600px) {
+  .oc-rdo-filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

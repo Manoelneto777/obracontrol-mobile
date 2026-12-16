@@ -1,20 +1,13 @@
 import {
   IonAlert,
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
   IonContent,
   IonFab,
   IonFabButton,
   IonHeader,
   IonIcon,
   IonInput,
-  IonItem,
   IonList,
   IonModal,
   IonNote,
@@ -37,13 +30,21 @@ import {
   closeCircleOutline,
   cloudOutline,
   createOutline,
-  documentTextOutline,
   imagesOutline,
   peopleOutline,
   trashOutline,
 } from 'ionicons/icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import {
+  AppCard,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonList,
+  StatusChip,
+  type StatusChipType,
+} from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
 import { validateRdoPhotoFile } from '@/lib/rdo';
 import { todayInSaoPaulo } from '@/lib/task-planning';
@@ -60,6 +61,8 @@ import {
 } from '@/services/rdo';
 import type { DailyWorkReportWithDetails, Project, SiteCondition, WeatherCondition } from '@/types/database';
 
+import './RdoPage.css';
+
 const WEATHER_LABELS: Record<WeatherCondition, string> = {
   ensolarado: 'Ensolarado',
   nublado: 'Nublado',
@@ -73,7 +76,7 @@ const CONDITION_LABELS: Record<SiteCondition, string> = {
   impraticavel_total: 'Totalmente impraticável',
 };
 
-const CONDITION_COLORS: Record<SiteCondition, string> = {
+const CONDITION_STATUS_TYPES: Record<SiteCondition, StatusChipType> = {
   praticavel: 'success',
   impraticavel_parcial: 'warning',
   impraticavel_total: 'danger',
@@ -415,18 +418,22 @@ const RdoPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonTitle>RDO — Diário de Obra</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
-          <div style={{ display: 'flex', gap: '8px', padding: '4px 12px' }}>
+      <IonContent fullscreen>
+        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
+
+        <PageHeader title="RDO — Diário de Obra" />
+
+        <div className="oc-rdo-controls">
+          <div className="oc-rdo-filter-fields">
             <IonSelect
               aria-label="Filtrar por obra"
+              className="oc-rdo-filter"
+              fill="outline"
               interface="popover"
               value={projectFilter}
               onIonChange={(e) => setProjectFilter(e.detail.value)}
-              style={{ flex: 1 }}
             >
               <IonSelectOption value="all">Todas as obras</IonSelectOption>
               {projects.map((p) => (
@@ -438,10 +445,11 @@ const RdoPage: React.FC = () => {
 
             <IonSelect
               aria-label="Filtrar por condição"
+              className="oc-rdo-filter"
+              fill="outline"
               interface="popover"
               value={conditionFilter}
               onIonChange={(e) => setConditionFilter(e.detail.value as SiteCondition | 'all')}
-              style={{ flex: 1 }}
             >
               <IonSelectOption value="all">Qualquer condição</IonSelectOption>
               {Object.entries(CONDITION_LABELS).map(([k, label]) => (
@@ -451,84 +459,51 @@ const RdoPage: React.FC = () => {
               ))}
             </IonSelect>
           </div>
-        </IonToolbar>
-      </IonHeader>
+        </div>
 
-      <IonContent>
-        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
-          <IonRefresherContent />
-        </IonRefresher>
-
-        <div style={{ paddingBottom: isManagerOrAdmin ? '84px' : '16px' }}>
+        <div className={isManagerOrAdmin ? 'oc-rdo-content oc-rdo-content--manager' : 'oc-rdo-content'}>
           {loading ? (
-            <div className="ion-padding ion-text-center">
-              <IonSpinner name="crescent" />
+            <div className="oc-rdo-loading">
+              <SkeletonList count={3} />
             </div>
           ) : error ? (
-            <div className="ion-padding ion-text-center">
-              <IonText color="danger">{error}</IonText>
-              <div className="ion-padding-top">
-                <IonButton size="small" onClick={() => void loadData()}>
-                  Tentar novamente
-                </IonButton>
-              </div>
-            </div>
+            <ErrorState description={error} onRetry={() => void loadData()} title="Não foi possível carregar os RDOs" />
           ) : reports.length === 0 ? (
-            <div className="ion-padding ion-text-center">
-              <IonIcon icon={documentTextOutline} color="medium" style={{ fontSize: '40px' }} />
-              <IonText color="medium">
-                <p>Nenhum RDO registrado para os filtros selecionados.</p>
-              </IonText>
-            </div>
+            <EmptyState
+              description="Ajuste os filtros ou registre o diário de obra do dia."
+              title="Nenhum RDO registrado para os filtros selecionados."
+            />
           ) : (
-            reports.map((report) => (
-              <IonCard key={report.id} button onClick={() => openReportDetails(report)}>
-                <IonCardHeader>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <IonCardTitle style={{ fontSize: '1rem' }}>{report.project_name || 'Obra'}</IonCardTitle>
-                      <IonCardSubtitle>
-                        {formatDateBr(report.report_date)} · {report.author_name}
-                      </IonCardSubtitle>
-                    </div>
-                    <IonBadge color={CONDITION_COLORS[report.site_condition]}>
-                      {CONDITION_LABELS[report.site_condition]}
-                    </IonBadge>
-                  </div>
-                </IonCardHeader>
-                <IonCardContent>
-                  <div style={{ display: 'flex', gap: '16px', fontSize: '0.85rem', marginBottom: '8px' }}>
+            <div className="oc-rdo-report-list">
+              {reports.map((report) => (
+                <AppCard
+                  className="oc-rdo-report-card"
+                  key={report.id}
+                  meta={`${formatDateBr(report.report_date)} · ${report.author_name}`}
+                  title={report.project_name || 'Obra'}
+                  trailing={
+                    <StatusChip
+                      label={CONDITION_LABELS[report.site_condition]}
+                      status={CONDITION_STATUS_TYPES[report.site_condition]}
+                    />
+                  }
+                  onClick={() => openReportDetails(report)}
+                >
+                  <div className="oc-rdo-report-summary">
                     <span>
-                      <IonIcon icon={cloudOutline} /> Manhã: {WEATHER_LABELS[report.weather_morning]} / Tarde:{' '}
-                      {WEATHER_LABELS[report.weather_afternoon]}
+                      <IonIcon aria-hidden="true" icon={cloudOutline} /> Manhã: {WEATHER_LABELS[report.weather_morning]}{' '}
+                      / Tarde: {WEATHER_LABELS[report.weather_afternoon]}
                     </span>
                     <span>
-                      <IonIcon icon={peopleOutline} /> {report.workforce_count} trab.
+                      <IonIcon aria-hidden="true" icon={peopleOutline} /> {report.workforce_count} trab.
                     </span>
                   </div>
                   <IonText color="medium">
-                    <p
-                      style={{
-                        margin: 0,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {report.activities_performed}
-                    </p>
+                    <p className="oc-rdo-activities-preview">{report.activities_performed}</p>
                   </IonText>
-                </IonCardContent>
-              </IonCard>
-            ))
+                </AppCard>
+              ))}
+            </div>
           )}
         </div>
 
@@ -546,7 +521,7 @@ const RdoPage: React.FC = () => {
           type="file"
           accept="image/*"
           capture="environment"
-          style={{ display: 'none' }}
+          className="oc-rdo-file-input"
           onChange={handleSelectFormPhotos}
         />
         <input
@@ -554,7 +529,7 @@ const RdoPage: React.FC = () => {
           type="file"
           accept="image/*"
           multiple
-          style={{ display: 'none' }}
+          className="oc-rdo-file-input"
           onChange={handleSelectFormPhotos}
         />
         <input
@@ -562,7 +537,7 @@ const RdoPage: React.FC = () => {
           type="file"
           accept="image/*"
           capture="environment"
-          style={{ display: 'none' }}
+          className="oc-rdo-file-input"
           onChange={(e) => void handleDirectUploadInDetails(e)}
         />
         <input
@@ -570,7 +545,7 @@ const RdoPage: React.FC = () => {
           type="file"
           accept="image/*"
           multiple
-          style={{ display: 'none' }}
+          className="oc-rdo-file-input"
           onChange={(e) => void handleDirectUploadInDetails(e)}
         />
 
@@ -581,18 +556,20 @@ const RdoPage: React.FC = () => {
               <IonTitle>Detalhes do RDO</IonTitle>
               <IonButtons slot="end">
                 {isManagerOrAdmin && selectedReport && (
-                  <IonButton onClick={() => openEditModal(selectedReport)}>
+                  <IonButton className="oc-link-btn" onClick={() => openEditModal(selectedReport)}>
                     <IonIcon icon={createOutline} slot="start" />
                     Editar
                   </IonButton>
                 )}
-                <IonButton onClick={() => setSelectedReport(null)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setSelectedReport(null)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           {selectedReport && (
             <IonContent className="ion-padding">
-              <h2 style={{ marginTop: 0 }}>{selectedReport.project_name}</h2>
+              <h2 className="oc-rdo-detail-title">{selectedReport.project_name}</h2>
               <p>
                 <strong>Data:</strong> {formatDateBr(selectedReport.report_date)}
               </p>
@@ -630,19 +607,13 @@ const RdoPage: React.FC = () => {
               )}
 
               {/* Fotos do RDO */}
-              <div style={{ marginTop: '20px' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '8px',
-                  }}
-                >
+              <div className="oc-rdo-photos-section">
+                <div className="oc-rdo-photo-heading">
                   <strong>Fotos do Canteiro ({reportPhotos.length})</strong>
                   {isManagerOrAdmin && (
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div className="oc-rdo-photo-actions">
                       <IonButton
+                        className="oc-rdo-photo-action"
                         size="small"
                         fill="outline"
                         disabled={uploadingDirectPhotos}
@@ -652,6 +623,7 @@ const RdoPage: React.FC = () => {
                         Câmera
                       </IonButton>
                       <IonButton
+                        className="oc-rdo-photo-action"
                         size="small"
                         fill="outline"
                         disabled={uploadingDirectPhotos}
@@ -665,7 +637,7 @@ const RdoPage: React.FC = () => {
                 </div>
 
                 {uploadingDirectPhotos && (
-                  <div className="ion-padding-vertical" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div className="oc-rdo-upload-progress ion-padding-vertical">
                     <IonSpinner name="crescent" />
                     <IonText color="medium">Enviando foto(s)...</IonText>
                   </div>
@@ -676,51 +648,37 @@ const RdoPage: React.FC = () => {
                     <IonSpinner name="crescent" />
                   </div>
                 ) : photosMessage ? (
-                  <IonNote color="warning" style={{ display: 'block', padding: '6px 0' }}>
+                  <IonNote className="oc-rdo-photo-message" color="warning">
                     {photosMessage}
                   </IonNote>
                 ) : reportPhotos.length === 0 ? (
                   <IonText color="medium">
-                    <p style={{ margin: '4px 0', fontSize: '0.88rem' }}>Nenhuma foto anexada a este RDO.</p>
+                    <p className="oc-rdo-no-photos">Nenhuma foto anexada a este RDO.</p>
                   </IonText>
                 ) : (
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, 1fr)',
-                      gap: '8px',
-                    }}
-                  >
+                  <div className="oc-rdo-photo-grid">
                     {reportPhotos.map((photo) => (
-                      <div key={photo.path} style={{ position: 'relative' }}>
-                        <img
-                          src={photo.signedUrl}
-                          alt={photo.name}
+                      <div className="oc-rdo-photo-tile" key={photo.path}>
+                        <button
+                          aria-label={`Ampliar foto ${photo.name}`}
+                          className="oc-rdo-photo-preview"
                           onClick={() => setPreviewPhoto(photo)}
-                          style={{
-                            width: '100%',
-                            height: '96px',
-                            objectFit: 'cover',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'block',
-                          }}
-                        />
+                          type="button"
+                        >
+                          <img
+                            alt={photo.name}
+                            className="oc-rdo-photo-image oc-rdo-photo-image--detail"
+                            src={photo.signedUrl}
+                          />
+                        </button>
                         {isManagerOrAdmin && (
                           <IonButton
+                            className="oc-rdo-photo-delete"
                             fill="clear"
                             color="danger"
                             size="small"
                             aria-label={`Remover foto ${photo.name}`}
                             onClick={() => setConfirmDeletePhoto(photo)}
-                            style={{
-                              position: 'absolute',
-                              top: '-4px',
-                              right: '-6px',
-                              margin: 0,
-                              '--padding-start': '4px',
-                              '--padding-end': '4px',
-                            }}
                           >
                             <IonIcon icon={closeCircleOutline} slot="icon-only" />
                           </IonButton>
@@ -732,12 +690,18 @@ const RdoPage: React.FC = () => {
               </div>
 
               {isManagerOrAdmin && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '24px' }}>
-                  <IonButton expand="block" fill="outline" onClick={() => openEditModal(selectedReport)}>
+                <div className="oc-rdo-detail-actions">
+                  <IonButton
+                    className="oc-rdo-action-button"
+                    expand="block"
+                    fill="outline"
+                    onClick={() => openEditModal(selectedReport)}
+                  >
                     <IonIcon icon={createOutline} slot="start" />
                     Editar RDO
                   </IonButton>
                   <IonButton
+                    className="oc-rdo-action-button"
                     expand="block"
                     color="danger"
                     fill="outline"
@@ -759,143 +723,139 @@ const RdoPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>{editingReport ? 'Editar RDO' : 'Emitir RDO no Campo'}</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={closeFormModal}>Cancelar</IonButton>
+                <IonButton className="oc-link-btn" onClick={closeFormModal}>
+                  Cancelar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           <IonContent className="ion-padding">
             <form onSubmit={handleSaveRdo}>
-              <IonList>
-                <IonItem>
-                  <IonSelect
-                    label="Obra"
-                    labelPlacement="stacked"
-                    value={projectId}
-                    disabled={Boolean(editingReport)}
-                    onIonChange={(e) => setProjectId(e.detail.value)}
-                  >
-                    {projects.map((p) => (
-                      <IonSelectOption key={p.id} value={p.id}>
-                        {p.name}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+              <IonList className="oc-rdo-form-fields">
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Obra"
+                  labelPlacement="stacked"
+                  value={projectId}
+                  disabled={Boolean(editingReport)}
+                  onIonChange={(e) => setProjectId(e.detail.value)}
+                >
+                  {projects.map((p) => (
+                    <IonSelectOption key={p.id} value={p.id}>
+                      {p.name}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonInput
-                    label="Data do relatório"
-                    labelPlacement="stacked"
-                    type="date"
-                    value={reportDate}
-                    required
-                    onIonInput={(e) => setReportDate(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Data do relatório"
+                  labelPlacement="stacked"
+                  type="date"
+                  value={reportDate}
+                  required
+                  onIonInput={(e) => setReportDate(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonSelect
-                    label="Clima pela manhã"
-                    labelPlacement="stacked"
-                    value={weatherMorning}
-                    onIonChange={(e) => setWeatherMorning(e.detail.value as WeatherCondition)}
-                  >
-                    {Object.entries(WEATHER_LABELS).map(([k, v]) => (
-                      <IonSelectOption key={k} value={k}>
-                        {v}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Clima pela manhã"
+                  labelPlacement="stacked"
+                  value={weatherMorning}
+                  onIonChange={(e) => setWeatherMorning(e.detail.value as WeatherCondition)}
+                >
+                  {Object.entries(WEATHER_LABELS).map(([k, v]) => (
+                    <IonSelectOption key={k} value={k}>
+                      {v}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonSelect
-                    label="Clima à tarde"
-                    labelPlacement="stacked"
-                    value={weatherAfternoon}
-                    onIonChange={(e) => setWeatherAfternoon(e.detail.value as WeatherCondition)}
-                  >
-                    {Object.entries(WEATHER_LABELS).map(([k, v]) => (
-                      <IonSelectOption key={k} value={k}>
-                        {v}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Clima à tarde"
+                  labelPlacement="stacked"
+                  value={weatherAfternoon}
+                  onIonChange={(e) => setWeatherAfternoon(e.detail.value as WeatherCondition)}
+                >
+                  {Object.entries(WEATHER_LABELS).map(([k, v]) => (
+                    <IonSelectOption key={k} value={k}>
+                      {v}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonSelect
-                    label="Praticabilidade do canteiro"
-                    labelPlacement="stacked"
-                    value={siteCondition}
-                    onIonChange={(e) => setSiteCondition(e.detail.value as SiteCondition)}
-                  >
-                    {Object.entries(CONDITION_LABELS).map(([k, v]) => (
-                      <IonSelectOption key={k} value={k}>
-                        {v}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Praticabilidade do canteiro"
+                  labelPlacement="stacked"
+                  value={siteCondition}
+                  onIonChange={(e) => setSiteCondition(e.detail.value as SiteCondition)}
+                >
+                  {Object.entries(CONDITION_LABELS).map(([k, v]) => (
+                    <IonSelectOption key={k} value={k}>
+                      {v}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonInput
-                    label="Efetivo (trabalhadores)"
-                    labelPlacement="stacked"
-                    type="number"
-                    min="0"
-                    value={workforceCount}
-                    required
-                    onIonInput={(e) => setWorkforceCount(String(e.detail.value ?? '0'))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Efetivo (trabalhadores)"
+                  labelPlacement="stacked"
+                  type="number"
+                  min="0"
+                  value={workforceCount}
+                  required
+                  onIonInput={(e) => setWorkforceCount(String(e.detail.value ?? '0'))}
+                />
 
-                <IonItem>
-                  <IonTextarea
-                    label="Atividades executadas"
-                    labelPlacement="stacked"
-                    rows={4}
-                    placeholder="Descreva os serviços executados hoje..."
-                    value={activitiesPerformed}
-                    required
-                    onIonInput={(e) => setActivitiesPerformed(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonTextarea
+                  className="oc-field"
+                  fill="outline"
+                  label="Atividades executadas"
+                  labelPlacement="stacked"
+                  rows={4}
+                  placeholder="Descreva os serviços executados hoje..."
+                  value={activitiesPerformed}
+                  required
+                  onIonInput={(e) => setActivitiesPerformed(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonTextarea
-                    label="Equipamentos utilizados (opcional)"
-                    labelPlacement="stacked"
-                    rows={2}
-                    value={equipmentUsed}
-                    onIonInput={(e) => setEquipmentUsed(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonTextarea
+                  className="oc-field"
+                  fill="outline"
+                  label="Equipamentos utilizados (opcional)"
+                  labelPlacement="stacked"
+                  rows={2}
+                  value={equipmentUsed}
+                  onIonInput={(e) => setEquipmentUsed(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonTextarea
-                    label="Ocorrências / Observações (opcional)"
-                    labelPlacement="stacked"
-                    rows={2}
-                    value={occurrencesNotes}
-                    onIonInput={(e) => setOccurrencesNotes(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonTextarea
+                  className="oc-field"
+                  fill="outline"
+                  label="Ocorrências / Observações (opcional)"
+                  labelPlacement="stacked"
+                  rows={2}
+                  value={occurrencesNotes}
+                  onIonInput={(e) => setOccurrencesNotes(String(e.detail.value ?? ''))}
+                />
               </IonList>
 
               {/* Seção de fotos no formulário */}
-              <div className="ion-padding-top">
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '8px',
-                  }}
-                >
+              <div className="oc-rdo-form-photos ion-padding-top">
+                <div className="oc-rdo-photo-heading">
                   <strong>Fotos do Canteiro</strong>
-                  <div style={{ display: 'flex', gap: '6px' }}>
+                  <div className="oc-rdo-photo-actions">
                     <IonButton
+                      className="oc-rdo-photo-action"
                       size="small"
                       fill="outline"
                       type="button"
@@ -905,6 +865,7 @@ const RdoPage: React.FC = () => {
                       Câmera
                     </IonButton>
                     <IonButton
+                      className="oc-rdo-photo-action"
                       size="small"
                       fill="outline"
                       type="button"
@@ -917,45 +878,24 @@ const RdoPage: React.FC = () => {
                 </div>
 
                 {editingReport && activeReportIdForPhotos === editingReport.id && reportPhotos.length > 0 && (
-                  <div style={{ marginBottom: '10px' }}>
-                    <IonNote style={{ display: 'block', marginBottom: '6px' }}>
-                      Fotos já salvas ({reportPhotos.length})
-                    </IonNote>
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, 1fr)',
-                        gap: '8px',
-                      }}
-                    >
+                  <div className="oc-rdo-saved-photos">
+                    <IonNote className="oc-rdo-photo-note">Fotos já salvas ({reportPhotos.length})</IonNote>
+                    <div className="oc-rdo-photo-grid">
                       {reportPhotos.map((photo) => (
-                        <div key={photo.path} style={{ position: 'relative' }}>
+                        <div className="oc-rdo-photo-tile" key={photo.path}>
                           <img
-                            src={photo.signedUrl}
                             alt={photo.name}
-                            style={{
-                              width: '100%',
-                              height: '80px',
-                              objectFit: 'cover',
-                              borderRadius: '8px',
-                              display: 'block',
-                            }}
+                            className="oc-rdo-photo-image oc-rdo-photo-image--form"
+                            src={photo.signedUrl}
                           />
                           <IonButton
+                            className="oc-rdo-photo-delete"
                             fill="clear"
                             color="danger"
                             size="small"
                             type="button"
                             aria-label={`Remover foto salva ${photo.name}`}
                             onClick={() => setConfirmDeletePhoto(photo)}
-                            style={{
-                              position: 'absolute',
-                              top: '-4px',
-                              right: '-6px',
-                              margin: 0,
-                              '--padding-start': '4px',
-                              '--padding-end': '4px',
-                            }}
                           >
                             <IonIcon icon={closeCircleOutline} slot="icon-only" />
                           </IonButton>
@@ -966,45 +906,24 @@ const RdoPage: React.FC = () => {
                 )}
 
                 {pendingPhotos.length > 0 && (
-                  <div>
-                    <IonNote style={{ display: 'block', marginBottom: '6px' }}>
-                      Novas fotos a enviar ({pendingPhotos.length})
-                    </IonNote>
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, 1fr)',
-                        gap: '8px',
-                      }}
-                    >
+                  <div className="oc-rdo-pending-photos">
+                    <IonNote className="oc-rdo-photo-note">Novas fotos a enviar ({pendingPhotos.length})</IonNote>
+                    <div className="oc-rdo-photo-grid">
                       {pendingPhotos.map((item) => (
-                        <div key={item.id} style={{ position: 'relative' }}>
+                        <div className="oc-rdo-photo-tile" key={item.id}>
                           <img
-                            src={item.previewUrl}
                             alt={item.file.name}
-                            style={{
-                              width: '100%',
-                              height: '80px',
-                              objectFit: 'cover',
-                              borderRadius: '8px',
-                              display: 'block',
-                            }}
+                            className="oc-rdo-photo-image oc-rdo-photo-image--form"
+                            src={item.previewUrl}
                           />
                           <IonButton
+                            className="oc-rdo-photo-delete"
                             fill="clear"
                             color="danger"
                             size="small"
                             type="button"
                             aria-label={`Remover foto pendente ${item.file.name}`}
                             onClick={() => removePendingPhoto(item.id)}
-                            style={{
-                              position: 'absolute',
-                              top: '-4px',
-                              right: '-6px',
-                              margin: 0,
-                              '--padding-start': '4px',
-                              '--padding-end': '4px',
-                            }}
                           >
                             <IonIcon icon={closeCircleOutline} slot="icon-only" />
                           </IonButton>
@@ -1015,7 +934,12 @@ const RdoPage: React.FC = () => {
                 )}
               </div>
 
-              <IonButton expand="block" type="submit" disabled={saving || !projectId} style={{ marginTop: '16px' }}>
+              <IonButton
+                className="oc-cta oc-rdo-save-button"
+                expand="block"
+                type="submit"
+                disabled={saving || !projectId}
+              >
                 {saving ? <IonSpinner name="crescent" /> : editingReport ? 'Salvar Alterações' : 'Salvar RDO'}
               </IonButton>
             </form>
@@ -1028,27 +952,16 @@ const RdoPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>Visualizar Foto</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setPreviewPhoto(null)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setPreviewPhoto(null)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           {previewPhoto && (
             <IonContent className="ion-padding">
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: '100%',
-                  gap: '16px',
-                }}
-              >
-                <img
-                  src={previewPhoto.signedUrl}
-                  alt={previewPhoto.name}
-                  style={{ maxWidth: '100%', maxHeight: '75vh', borderRadius: '8px', objectFit: 'contain' }}
-                />
+              <div className="oc-rdo-photo-preview-modal">
+                <img alt={previewPhoto.name} className="oc-rdo-photo-full" src={previewPhoto.signedUrl} />
                 {isManagerOrAdmin && (
                   <IonButton color="danger" fill="outline" onClick={() => setConfirmDeletePhoto(previewPhoto)}>
                     <IonIcon icon={trashOutline} slot="start" />
