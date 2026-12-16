@@ -1,0 +1,80 @@
+.oc-auditoria-filters {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  display: flex;
+  max-width: 960px;
+  gap: var(--space-2);
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-3);
+  background: var(--surface);
+}
+
+.oc-auditoria-filters ion-select {
+  min-width: 0;
+  flex: 1;
+}
+
+.oc-auditoria-results {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.oc-auditoria-results .oc-skeleton-list {
+  gap: var(--space-3);
+}
+
+.oc-auditoria-event-card {
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.oc-auditoria-event-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-auditoria-event-card .oc-app-card__trailing {
+  align-self: flex-start;
+}
+
+.oc-auditoria-event-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-auditoria-changed-fields {
+  margin-top: var(--space-2);
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.oc-auditoria-changed-field {
+  margin-bottom: var(--space-1);
+}
+
+.oc-auditoria-changed-field strong {
+  color: var(--text);
+}
+
+.oc-auditoria-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.oc-auditoria-pagination-button {
+  min-height: 44px;
+}
+
+.oc-auditoria-pagination-button::part(native) {
+  min-height: 44px;
+}
+
+.oc-auditoria-page-count {
+  color: var(--text-soft);
+  font-size: 13px;
+  text-align: center;
+}

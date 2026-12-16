@@ -126,7 +126,16 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.80 kB JS e 90.37 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/mais` não foi verificada visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, incluindo permissões dos links, segmentação de tema, perfil e saída da conta.
 
+### Auditoria
+
+- Migrada `AuditoriaPage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState`.
+- Os 9 estilos inline foram extraídos para `AuditoriaPage.css`; não havia hex hardcoded e a tela/folha continuam sem cores hex nem estilos inline.
+- Filtros de entidade/operação/autor mantêm os mesmos valores e handlers, agora como campos semânticos. Eventos exibem operação com ícone, rótulo e estado; detalhes de campos mantêm a formatação e os valores existentes.
+- Paginação e refresher foram preservados; alvos dos botões de paginação passam a 44px. Listagem e filtros ficam centralizados em até 960px em telas largas.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.48 kB JS e 91.61 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/mais/auditoria` não foi verificada visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, filtros sticky, registros longos, paginação, estados vazio/erro e refresher.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **Auditoria**; depois redefinição de senha e callback de autenticação, mantendo Login intocado. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **Redefinir senha**; depois callback de autenticação, mantendo Login intocado. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

@@ -1,33 +1,33 @@
 import {
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
   IonContent,
-  IonHeader,
   IonPage,
   IonRefresher,
   IonRefresherContent,
   IonSelect,
   IonSelectOption,
-  IonSpinner,
-  IonText,
-  IonTitle,
-  IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
 import React, { useCallback, useEffect, useState } from 'react';
 
+import {
+  AppCard,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonList,
+  StatusChip,
+  type StatusChipType,
+} from '@/components/ui';
 import { auditEntities, auditFields, auditOperations, auditValue } from '@/lib/audit';
 import { getAuditActors, getAuditEvents, type AuditActor } from '@/services/audit';
 import type { AuditEntity, AuditEvent, AuditOperation } from '@/types/database';
 
-const OP_COLORS: Record<AuditOperation, string> = {
+import './AuditoriaPage.css';
+
+const OP_STATUS: Record<AuditOperation, StatusChipType> = {
   INSERT: 'success',
   UPDATE: 'warning',
   DELETE: 'danger',
@@ -87,120 +87,111 @@ const AuditoriaPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonButtons slot="start">
-            <IonBackButton defaultHref="/tabs/mais" />
-          </IonButtons>
-          <IonTitle>Auditoria</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
-          <div style={{ display: 'flex', gap: '6px', padding: '4px 10px' }}>
-            <IonSelect
-              aria-label="Entidade"
-              interface="popover"
-              value={entityFilter}
-              onIonChange={(e) => {
-                setPage(1);
-                setEntityFilter(e.detail.value as AuditEntity | 'all');
-              }}
-              style={{ flex: 1 }}
-            >
-              <IonSelectOption value="all">Registros</IonSelectOption>
-              {Object.entries(auditEntities).map(([k, v]) => (
-                <IonSelectOption key={k} value={k}>
-                  {v}
-                </IonSelectOption>
-              ))}
-            </IonSelect>
-
-            <IonSelect
-              aria-label="Operação"
-              interface="popover"
-              value={operationFilter}
-              onIonChange={(e) => {
-                setPage(1);
-                setOperationFilter(e.detail.value as AuditOperation | 'all');
-              }}
-              style={{ flex: 1 }}
-            >
-              <IonSelectOption value="all">Operações</IonSelectOption>
-              {Object.entries(auditOperations).map(([k, v]) => (
-                <IonSelectOption key={k} value={k}>
-                  {v}
-                </IonSelectOption>
-              ))}
-            </IonSelect>
-
-            <IonSelect
-              aria-label="Autor"
-              interface="popover"
-              value={actorFilter}
-              onIonChange={(e) => {
-                setPage(1);
-                setActorFilter(e.detail.value);
-              }}
-              style={{ flex: 1 }}
-            >
-              <IonSelectOption value="all">Autores</IonSelectOption>
-              <IonSelectOption value="system">Sistema</IonSelectOption>
-              {actors
-                .filter((a) => Boolean(a.actor_id))
-                .map((a) => (
-                  <IonSelectOption key={a.actor_id!} value={a.actor_id!}>
-                    {a.actor_name}
-                  </IonSelectOption>
-                ))}
-            </IonSelect>
-          </div>
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent>
+      <IonContent fullscreen>
         <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
           <IonRefresherContent />
         </IonRefresher>
 
+        <PageHeader
+          actions={
+            <IonButtons>
+              <IonBackButton defaultHref="/tabs/mais" />
+            </IonButtons>
+          }
+          title="Auditoria"
+        />
+
+        <div className="oc-auditoria-filters">
+          <IonSelect
+            aria-label="Entidade"
+            className="oc-field"
+            fill="outline"
+            interface="popover"
+            value={entityFilter}
+            onIonChange={(e) => {
+              setPage(1);
+              setEntityFilter(e.detail.value as AuditEntity | 'all');
+            }}
+          >
+            <IonSelectOption value="all">Registros</IonSelectOption>
+            {Object.entries(auditEntities).map(([k, v]) => (
+              <IonSelectOption key={k} value={k}>
+                {v}
+              </IonSelectOption>
+            ))}
+          </IonSelect>
+
+          <IonSelect
+            aria-label="Operação"
+            className="oc-field"
+            fill="outline"
+            interface="popover"
+            value={operationFilter}
+            onIonChange={(e) => {
+              setPage(1);
+              setOperationFilter(e.detail.value as AuditOperation | 'all');
+            }}
+          >
+            <IonSelectOption value="all">Operações</IonSelectOption>
+            {Object.entries(auditOperations).map(([k, v]) => (
+              <IonSelectOption key={k} value={k}>
+                {v}
+              </IonSelectOption>
+            ))}
+          </IonSelect>
+
+          <IonSelect
+            aria-label="Autor"
+            className="oc-field"
+            fill="outline"
+            interface="popover"
+            value={actorFilter}
+            onIonChange={(e) => {
+              setPage(1);
+              setActorFilter(e.detail.value);
+            }}
+          >
+            <IonSelectOption value="all">Autores</IonSelectOption>
+            <IonSelectOption value="system">Sistema</IonSelectOption>
+            {actors
+              .filter((a) => Boolean(a.actor_id))
+              .map((a) => (
+                <IonSelectOption key={a.actor_id!} value={a.actor_id!}>
+                  {a.actor_name}
+                </IonSelectOption>
+              ))}
+          </IonSelect>
+        </div>
+
         {loading ? (
-          <div className="ion-padding ion-text-center">
-            <IonSpinner name="crescent" />
+          <div className="oc-auditoria-results">
+            <SkeletonList count={5} variant="row" />
           </div>
         ) : error ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="danger">{error}</IonText>
+          <div className="oc-auditoria-results">
+            <ErrorState description={error} title="Não foi possível carregar a auditoria" />
           </div>
         ) : events.length === 0 ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="medium">Nenhum evento encontrado.</IonText>
+          <div className="oc-auditoria-results">
+            <EmptyState
+              description="Tente alterar os filtros para consultar outros registros."
+              title="Nenhum evento encontrado."
+            />
           </div>
         ) : (
-          <>
+          <div className="oc-auditoria-results">
             {events.map((ev) => (
-              <IonCard key={ev.id}>
-                <IonCardHeader>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <IonCardTitle style={{ fontSize: '0.98rem' }}>
-                        {auditEntities[ev.entity_type]}: {ev.record_label}
-                      </IonCardTitle>
-                      <IonCardSubtitle>
-                        {ev.actor_name} · {new Date(ev.occurred_at).toLocaleString('pt-BR')}
-                      </IonCardSubtitle>
-                    </div>
-                    <IonBadge color={OP_COLORS[ev.operation]}>{auditOperations[ev.operation]}</IonBadge>
-                  </div>
-                </IonCardHeader>
+              <AppCard
+                className="oc-auditoria-event-card"
+                key={ev.id}
+                meta={`${ev.actor_name} · ${new Date(ev.occurred_at).toLocaleString('pt-BR')}`}
+                title={`${auditEntities[ev.entity_type]}: ${ev.record_label}`}
+                trailing={<StatusChip label={auditOperations[ev.operation]} status={OP_STATUS[ev.operation]} />}
+              >
                 {ev.changed_fields.length > 0 && (
-                  <IonCardContent style={{ fontSize: '0.85rem' }}>
+                  <div className="oc-auditoria-changed-fields">
                     {ev.changed_fields.map((field) => (
-                      <div key={field} style={{ marginBottom: '4px' }}>
+                      <div className="oc-auditoria-changed-field" key={field}>
                         <strong>{auditFields[field] || field}:</strong>{' '}
                         {ev.operation === 'UPDATE'
                           ? `${auditValue(ev.before_data, field)} → ${auditValue(ev.after_data, field)}`
@@ -209,17 +200,15 @@ const AuditoriaPage: React.FC = () => {
                             : auditValue(ev.before_data, field)}
                       </div>
                     ))}
-                  </IonCardContent>
+                  </div>
                 )}
-              </IonCard>
+              </AppCard>
             ))}
 
             {totalPages > 1 && (
-              <div
-                className="ion-padding"
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
+              <div className="oc-auditoria-pagination">
                 <IonButton
+                  className="oc-auditoria-pagination-button"
                   size="small"
                   fill="outline"
                   disabled={page <= 1}
@@ -227,10 +216,11 @@ const AuditoriaPage: React.FC = () => {
                 >
                   Anterior
                 </IonButton>
-                <span>
+                <span className="oc-auditoria-page-count">
                   Página {page} de {totalPages}
                 </span>
                 <IonButton
+                  className="oc-auditoria-pagination-button"
                   size="small"
                   fill="outline"
                   disabled={page >= totalPages}
@@ -240,7 +230,7 @@ const AuditoriaPage: React.FC = () => {
                 </IonButton>
               </div>
             )}
-          </>
+          </div>
         )}
       </IonContent>
     </IonPage>
