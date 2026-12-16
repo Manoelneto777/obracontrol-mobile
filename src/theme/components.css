@@ -1,0 +1,227 @@
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+ion-app {
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+ion-content {
+  --background: var(--surface);
+  --color: var(--text);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text);
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.oc-field {
+  --border-radius: var(--radius-field);
+  --border-color: var(--border-field);
+  --border-width: 1.5px;
+  --highlight-color-focused: var(--action);
+  --highlight-color-invalid: var(--error);
+  --color: var(--text);
+  --padding-start: var(--space-3);
+  --padding-end: var(--space-3);
+  --padding-top: var(--space-4);
+  --padding-bottom: var(--space-4);
+  min-height: 56px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+.oc-field:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.oc-cta {
+  --background: var(--cta-bg);
+  --color: var(--cta-fg);
+  --border-radius: var(--radius-md);
+  --box-shadow: var(--shadow-cta);
+  --height: 56px;
+  min-height: 56px;
+}
+
+.oc-cta::part(native) {
+  min-height: 56px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.oc-cta ion-icon,
+.oc-cta ion-spinner {
+  color: var(--cta-icon);
+}
+
+.oc-link-btn {
+  --color: var(--action);
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-transform: none;
+}
+
+.oc-link-btn::part(native) {
+  font-weight: 600;
+  text-transform: none;
+}
+
+.oc-cta:focus-visible,
+.oc-link-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.oc-cta::part(native):focus-visible,
+.oc-link-btn::part(native):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.oc-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.oc-divider::before,
+.oc-divider::after {
+  flex: 1;
+  border-top: 1px solid var(--border-subtle);
+  content: '';
+}
+
+ion-tab-bar {
+  --background: var(--surface-raised);
+  --border: 1px solid var(--border-subtle);
+  --color: var(--text-soft);
+  --color-selected: var(--action);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+ion-tab-button {
+  position: relative;
+  min-height: 44px;
+}
+
+ion-tab-button.tab-selected::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 24px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--amber);
+  box-shadow: 0 0 0 1px var(--action);
+  content: '';
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+ion-tab-button ion-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+ion-header {
+  color: var(--text);
+}
+
+ion-toolbar {
+  --border-color: var(--border-subtle);
+  font-family: var(--font-body);
+}
+
+ion-segment {
+  --background: var(--surface-raised);
+  min-height: 44px;
+}
+
+ion-segment-button {
+  --color: var(--text-soft);
+  --color-checked: var(--action);
+  --indicator-color: var(--action);
+  min-height: 44px;
+}
+
+ion-chip {
+  --border-radius: var(--radius-chip);
+  min-height: 32px;
+  font-size: 13px;
+}
+
+ion-searchbar {
+  --background: var(--surface-raised);
+  --color: var(--text);
+  --placeholder-color: var(--text-soft);
+  --icon-color: var(--text-soft);
+  --clear-button-color: var(--action);
+  --border-radius: var(--radius-field);
+  font-family: var(--font-body);
+}
+
+ion-refresher {
+  --color: var(--action);
+}
+
+ion-modal {
+  --background: var(--surface-raised);
+  --border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+
+ion-modal::part(content) {
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  ion-content::part(scroll) {
+    max-width: 960px;
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-cta,
+  .oc-link-btn,
+  ion-tab-button::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

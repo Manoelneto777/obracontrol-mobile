@@ -1,0 +1,61 @@
+:root {
+  --ultramarine: #2b2bd9;
+  --ultramarine-deep: #1c17a8;
+  --amber: #ffc93c;
+  --paper: #f7f6ff;
+  --ink: #0e0d3a;
+  --ink-soft: #5a5880;
+  --line: #d9d7f2;
+  --line-strong: #8683ad;
+  --error: #c4224b;
+
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'DM Sans Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --radius-chip: 10px;
+  --radius-field: 14px;
+  --radius-md: 16px;
+  --radius-sheet: 28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --shadow-cta: 0 10px 24px -10px rgba(14, 13, 58, 0.55);
+  --shadow-card: 0 6px 20px -12px rgba(14, 13, 58, 0.25);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --surface: var(--paper);
+  --surface-raised: #ffffff;
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
+  --border-subtle: var(--line);
+  --border-field: var(--line-strong);
+  --action: var(--ultramarine);
+  --focus-ring: var(--ultramarine);
+  --text-danger: #c4224b;
+  --text-success: #0f7a53;
+  --cta-bg: var(--ink);
+  --cta-fg: #ffffff;
+  --cta-icon: var(--amber);
+}
+
+:root.ion-palette-dark {
+  color-scheme: dark;
+  --surface: #0b0a2e;
+  --surface-raised: #14134a;
+  --text: #f1f0ff;
+  --text-soft: #b4b2dc;
+  --border-subtle: #2e2c78;
+  --border-field: #6b69b8;
+  --action: #7c7cff;
+  --focus-ring: var(--amber);
+  --text-danger: #ff7a95;
+  --text-success: #3ddc97;
+  --cta-bg: var(--action);
+  --cta-fg: var(--ink);
+  --cta-icon: var(--ink);
+}

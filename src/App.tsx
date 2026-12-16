@@ -32,7 +32,9 @@ import '@ionic/react/css/display.css';
 import '@ionic/react/css/palettes/dark.class.css';
 
 /* Theme variables */
+import './theme/tokens.css';
 import './theme/variables.css';
+import './theme/components.css';
 
 setupIonicReact();
 
