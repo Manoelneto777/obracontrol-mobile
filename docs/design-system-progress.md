@@ -78,7 +78,17 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.51 kB JS e 79.03 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/tarefas` não foi verificada visualmente: a sessão disponível redireciona rotas protegidas para `/login`. Conferir em 390×844 e 1280×800, claro/escuro, fonte 20px, sticky controls e modal.
 
+### EPIs
+
+- Migrada `EpisPage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState`.
+- Os 17 estilos inline estáticos foram extraídos para `EpisPage.css`; não havia hex hardcoded e a tela continua sem cores hex.
+- Resumo de segurança e status de ASO/EPI agora têm ícone, texto e semântica; cards de funcionários são interativos e exibem os mesmos dados/ações. Filtros e chips de EPI continuam interativos.
+- Os dois modais usam campos `oc-field`, ações `oc-cta` e botões secundários `oc-link-btn`; loading do histórico usa skeleton de linha. Refresher, FAB e toast mantidos.
+- Nenhum handler, estado, serviço ou chamada de dados foi alterado.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.28 kB JS e 81.39 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/epis` e os modais não foram verificados visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, incluindo papéis gestor/membro, histórico e formulários.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **EPIs**; depois RDO, Financeiro, Equipe, Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **RDO**; depois Financeiro, Equipe, Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

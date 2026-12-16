@@ -1,12 +1,6 @@
 import {
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
   IonChip,
   IonContent,
   IonFab,
@@ -33,9 +27,18 @@ import {
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import { addOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
+import {
+  AppCard,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonList,
+  StatusChip,
+  type StatusChipType,
+} from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
 import { todayInSaoPaulo } from '@/lib/task-planning';
 import {
@@ -57,6 +60,8 @@ import type {
   SafetySummary,
 } from '@/types/database';
 
+import './EpisPage.css';
+
 const QUICK_EPIS = [
   'Capacete com jugular',
   'Botina de segurança',
@@ -72,10 +77,16 @@ const EPI_STATUS_LABELS: Record<EpiStatus, string> = {
   danificado_substituido: 'Substituído',
 };
 
-const ASO_COLORS: Record<EmployeeAsoStatus, string> = {
+const ASO_STATUS_TYPES: Record<EmployeeAsoStatus, StatusChipType> = {
   em_dia: 'success',
   pendente: 'warning',
   vencido: 'danger',
+};
+
+const EPI_STATUS_TYPES: Record<EpiStatus, StatusChipType> = {
+  entregue: 'success',
+  devolvido: 'neutral',
+  danificado_substituido: 'warning',
 };
 
 const ASO_LABELS: Record<EmployeeAsoStatus, string> = {
@@ -240,50 +251,37 @@ const EpisPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonTitle>EPIs e Efetivo</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
+      <IonContent fullscreen>
+        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
+
+        <PageHeader title="EPIs e Efetivo" />
+
+        <div className="oc-epis-search">
           <IonSearchbar
             placeholder="Buscar funcionário..."
             value={search}
             onIonInput={(e) => setSearch(String(e.detail.value ?? ''))}
           />
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent>
-        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
-          <IonRefresherContent />
-        </IonRefresher>
+        </div>
 
         {summary && (
-          <div
-            className="ion-padding-horizontal ion-padding-top"
-            style={{ display: 'flex', gap: '6px', overflowX: 'auto' }}
-          >
-            <IonChip color="primary" style={{ flexShrink: 0 }}>
-              <IonLabel>Ativos: {summary.active_employees}</IonLabel>
-            </IonChip>
-            <IonChip color="success" style={{ flexShrink: 0 }}>
-              <IonLabel>EPIs assinados: {summary.total_epis_delivered}</IonLabel>
-            </IonChip>
+          <div className="oc-epis-summary">
+            <StatusChip label={`Ativos: ${summary.active_employees}`} status="info" />
+            <StatusChip label={`EPIs assinados: ${summary.total_epis_delivered}`} status="success" />
             {summary.aso_alerts_count > 0 && (
-              <IonChip color="warning" style={{ flexShrink: 0 }}>
-                <IonLabel>Alertas ASO: {summary.aso_alerts_count}</IonLabel>
-              </IonChip>
+              <StatusChip label={`Alertas ASO: ${summary.aso_alerts_count}`} status="warning" />
             )}
             {summary.nr_alerts_count > 0 && (
-              <IonChip color="danger" style={{ flexShrink: 0 }}>
-                <IonLabel>Alertas NR: {summary.nr_alerts_count}</IonLabel>
-              </IonChip>
+              <StatusChip label={`Alertas NR: ${summary.nr_alerts_count}`} status="danger" />
             )}
           </div>
         )}
 
-        <div className="ion-padding-horizontal ion-padding-top" style={{ display: 'flex', gap: '8px' }}>
+        <div aria-label="Filtrar funcionários" className="oc-epis-filters" role="group">
           <IonChip
+            className="oc-epis-filter-chip"
             outline={statusFilter !== 'active'}
             color={statusFilter === 'active' ? 'primary' : 'medium'}
             onClick={() => setStatusFilter('active')}
@@ -291,6 +289,7 @@ const EpisPage: React.FC = () => {
             <IonLabel>Ativos</IonLabel>
           </IonChip>
           <IonChip
+            className="oc-epis-filter-chip"
             outline={statusFilter !== 'all'}
             color={statusFilter === 'all' ? 'primary' : 'medium'}
             onClick={() => setStatusFilter('all')}
@@ -300,52 +299,33 @@ const EpisPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="ion-padding ion-text-center">
-            <IonSpinner name="crescent" />
+          <div className="oc-epis-loading">
+            <SkeletonList count={3} />
           </div>
         ) : error ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="danger">{error}</IonText>
-          </div>
+          <ErrorState description={error} title="Não foi possível carregar funcionários e EPIs" />
         ) : employees.length === 0 ? (
-          <div className="ion-padding ion-text-center">
-            <IonIcon icon={shieldCheckmarkOutline} color="medium" style={{ fontSize: '40px' }} />
-            <IonText color="medium">
-              <p>Nenhum funcionário encontrado.</p>
-            </IonText>
-          </div>
+          <EmptyState description="Tente ajustar a busca ou os filtros." title="Nenhum funcionário encontrado." />
         ) : (
-          employees.map((emp) => (
-            <IonCard key={emp.id} button onClick={() => void openEmployeeModal(emp)}>
-              <IonCardHeader>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <IonCardTitle style={{ fontSize: '1.02rem' }}>{emp.full_name}</IonCardTitle>
-                    <IonCardSubtitle>
-                      {emp.role_title}
-                      {emp.project_name ? ` · ${emp.project_name}` : ''}
-                    </IonCardSubtitle>
-                  </div>
-                  <IonBadge color={ASO_COLORS[emp.aso_status]}>{ASO_LABELS[emp.aso_status]}</IonBadge>
-                </div>
-              </IonCardHeader>
-              <IonCardContent>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+          <div className="oc-epis-employee-list">
+            {employees.map((emp) => (
+              <AppCard
+                className="oc-epis-employee-card"
+                key={emp.id}
+                meta={`${emp.role_title}${emp.project_name ? ` · ${emp.project_name}` : ''}`}
+                title={emp.full_name}
+                trailing={<StatusChip label={ASO_LABELS[emp.aso_status]} status={ASO_STATUS_TYPES[emp.aso_status]} />}
+                onClick={() => void openEmployeeModal(emp)}
+              >
+                <div className="oc-epis-employee-meta">
                   <span>
                     EPIs ativos entregues: <strong>{emp.epis_count ?? 0}</strong>
                   </span>
-                  <IonText color="primary">Tocar para entregar / ver histórico</IonText>
+                  <span className="oc-epis-card-hint">Tocar para entregar / ver histórico</span>
                 </div>
-              </IonCardContent>
-            </IonCard>
-          ))
+              </AppCard>
+            ))}
+          </div>
         )}
 
         {isManagerOrAdmin && (
@@ -362,107 +342,106 @@ const EpisPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>{selectedEmp?.full_name ?? 'Funcionário'}</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setSelectedEmp(null)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setSelectedEmp(null)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           {selectedEmp && (
             <IonContent className="ion-padding">
               <IonText color="medium">
-                <p style={{ marginTop: 0 }}>
+                <p className="oc-epis-employee-role">
                   {selectedEmp.role_title}
                   {selectedEmp.project_name ? ` · ${selectedEmp.project_name}` : ''}
                 </p>
               </IonText>
 
               {isManagerOrAdmin && (
-                <IonCard style={{ margin: '0 0 16px' }}>
-                  <IonCardHeader>
-                    <IonCardTitle style={{ fontSize: '1rem' }}>Registrar Entrega Rápida de EPI</IonCardTitle>
-                  </IonCardHeader>
-                  <IonCardContent>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
-                      {QUICK_EPIS.map((item) => (
-                        <IonChip
-                          key={item}
-                          outline={epiName !== item}
-                          color={epiName === item ? 'primary' : 'medium'}
-                          onClick={() => setEpiName(item)}
+                <AppCard className="oc-epis-quick-card" title="Registrar Entrega Rápida de EPI">
+                  <div className="oc-epis-quick-options">
+                    {QUICK_EPIS.map((item) => (
+                      <IonChip
+                        key={item}
+                        className="oc-epis-quick-chip"
+                        outline={epiName !== item}
+                        color={epiName === item ? 'primary' : 'medium'}
+                        onClick={() => setEpiName(item)}
+                      >
+                        <IonLabel>{item}</IonLabel>
+                      </IonChip>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleDeliverEpi}>
+                    <IonList className="oc-epis-form-fields">
+                      <IonInput
+                        className="oc-field"
+                        fill="outline"
+                        label="Equipamento (EPI)"
+                        labelPlacement="stacked"
+                        placeholder="Ex: Capacete com jugular"
+                        value={epiName}
+                        required
+                        onIonInput={(e) => setEpiName(String(e.detail.value ?? ''))}
+                      />
+
+                      <IonInput
+                        className="oc-field"
+                        fill="outline"
+                        label="Número do C.A. (opcional)"
+                        labelPlacement="stacked"
+                        value={caNumber}
+                        onIonInput={(e) => setCaNumber(String(e.detail.value ?? ''))}
+                      />
+
+                      <IonInput
+                        className="oc-field"
+                        fill="outline"
+                        label="Data da entrega"
+                        labelPlacement="stacked"
+                        type="date"
+                        value={deliveredAt}
+                        required
+                        onIonInput={(e) => setDeliveredAt(String(e.detail.value ?? ''))}
+                      />
+
+                      <IonItem className="oc-epis-toggle-item">
+                        <IonToggle
+                          checked={signatureReceived}
+                          onIonChange={(e) => setSignatureReceived(e.detail.checked)}
                         >
-                          <IonLabel>{item}</IonLabel>
-                        </IonChip>
-                      ))}
-                    </div>
+                          Assinatura recebida
+                        </IonToggle>
+                      </IonItem>
 
-                    <form onSubmit={handleDeliverEpi}>
-                      <IonList>
-                        <IonItem>
-                          <IonInput
-                            label="Equipamento (EPI)"
-                            labelPlacement="stacked"
-                            placeholder="Ex: Capacete com jugular"
-                            value={epiName}
-                            required
-                            onIonInput={(e) => setEpiName(String(e.detail.value ?? ''))}
-                          />
-                        </IonItem>
+                      <IonTextarea
+                        className="oc-field"
+                        fill="outline"
+                        label="Observações (opcional)"
+                        labelPlacement="stacked"
+                        value={notes}
+                        onIonInput={(e) => setNotes(String(e.detail.value ?? ''))}
+                      />
+                    </IonList>
 
-                        <IonItem>
-                          <IonInput
-                            label="Número do C.A. (opcional)"
-                            labelPlacement="stacked"
-                            value={caNumber}
-                            onIonInput={(e) => setCaNumber(String(e.detail.value ?? ''))}
-                          />
-                        </IonItem>
-
-                        <IonItem>
-                          <IonInput
-                            label="Data da entrega"
-                            labelPlacement="stacked"
-                            type="date"
-                            value={deliveredAt}
-                            required
-                            onIonInput={(e) => setDeliveredAt(String(e.detail.value ?? ''))}
-                          />
-                        </IonItem>
-
-                        <IonItem>
-                          <IonToggle
-                            checked={signatureReceived}
-                            onIonChange={(e) => setSignatureReceived(e.detail.checked)}
-                          >
-                            Assinatura recebida
-                          </IonToggle>
-                        </IonItem>
-
-                        <IonItem>
-                          <IonTextarea
-                            label="Observações (opcional)"
-                            labelPlacement="stacked"
-                            value={notes}
-                            onIonInput={(e) => setNotes(String(e.detail.value ?? ''))}
-                          />
-                        </IonItem>
-                      </IonList>
-
-                      <IonButton expand="block" type="submit" disabled={savingEpi} style={{ marginTop: '12px' }}>
+                    <div className="oc-epis-submit-row">
+                      <IonButton className="oc-cta" expand="block" type="submit" disabled={savingEpi}>
                         {savingEpi ? <IonSpinner name="crescent" /> : 'Registrar Entrega'}
                       </IonButton>
-                    </form>
-                  </IonCardContent>
-                </IonCard>
+                    </div>
+                  </form>
+                </AppCard>
               )}
 
-              <h3 style={{ fontSize: '1rem', margin: '8px 0' }}>Histórico de EPIs</h3>
+              <h2 className="oc-epis-history-title">Histórico de EPIs</h2>
               {loadingEpis ? (
-                <div className="ion-text-center ion-padding">
-                  <IonSpinner name="crescent" />
-                </div>
+                <SkeletonList count={3} variant="row" />
               ) : empEpis.length === 0 ? (
-                <IonText color="medium">
-                  <p>Nenhum EPI registrado para este funcionário.</p>
-                </IonText>
+                <EmptyState
+                  description="Este histórico ainda está vazio."
+                  title="Nenhum EPI registrado para este funcionário."
+                />
               ) : (
                 <IonList>
                   {empEpis.map((epi) => (
@@ -479,6 +458,7 @@ const EpisPage: React.FC = () => {
                         <IonSelect
                           slot="end"
                           aria-label="Status do EPI"
+                          className="oc-epis-history-select"
                           interface="popover"
                           value={epi.status}
                           onIonChange={(e) => void handleChangeEpiStatus(epi.id, e.detail.value as EpiStatus)}
@@ -490,7 +470,9 @@ const EpisPage: React.FC = () => {
                           ))}
                         </IonSelect>
                       ) : (
-                        <IonBadge slot="end">{EPI_STATUS_LABELS[epi.status]}</IonBadge>
+                        <span slot="end">
+                          <StatusChip label={EPI_STATUS_LABELS[epi.status]} status={EPI_STATUS_TYPES[epi.status]} />
+                        </span>
                       )}
                     </IonItem>
                   ))}
@@ -506,64 +488,68 @@ const EpisPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>Novo Funcionário</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setNewEmpOpen(false)}>Cancelar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setNewEmpOpen(false)}>
+                  Cancelar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           <IonContent className="ion-padding">
             <form onSubmit={handleCreateEmployee}>
-              <IonList>
-                <IonItem>
-                  <IonInput
-                    label="Nome completo"
-                    labelPlacement="stacked"
-                    value={empName}
-                    required
-                    onIonInput={(e) => setEmpName(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
-                <IonItem>
-                  <IonInput
-                    label="Função / Cargo"
-                    labelPlacement="stacked"
-                    placeholder="Ex: Pedreiro, Armador"
-                    value={empRole}
-                    required
-                    onIonInput={(e) => setEmpRole(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
-                <IonItem>
-                  <IonSelect
-                    label="Contratação"
-                    labelPlacement="stacked"
-                    value={empContract}
-                    onIonChange={(e) => setEmpContract(e.detail.value as EmployeeContractType)}
-                  >
-                    <IonSelectOption value="clt">CLT</IonSelectOption>
-                    <IonSelectOption value="pj">PJ</IonSelectOption>
-                    <IonSelectOption value="diarista">Diarista</IonSelectOption>
-                    <IonSelectOption value="terceirizado">Terceirizado</IonSelectOption>
-                  </IonSelect>
-                </IonItem>
-                <IonItem>
-                  <IonSelect
-                    label="Obra atual (opcional)"
-                    labelPlacement="stacked"
-                    value={empProjectId}
-                    onIonChange={(e) => setEmpProjectId(e.detail.value)}
-                  >
-                    <IonSelectOption value="">Sem obra vinculada</IonSelectOption>
-                    {projects.map((p) => (
-                      <IonSelectOption key={p.id} value={p.id}>
-                        {p.name}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+              <IonList className="oc-epis-form-fields">
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Nome completo"
+                  labelPlacement="stacked"
+                  value={empName}
+                  required
+                  onIonInput={(e) => setEmpName(String(e.detail.value ?? ''))}
+                />
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Função / Cargo"
+                  labelPlacement="stacked"
+                  placeholder="Ex: Pedreiro, Armador"
+                  value={empRole}
+                  required
+                  onIonInput={(e) => setEmpRole(String(e.detail.value ?? ''))}
+                />
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Contratação"
+                  labelPlacement="stacked"
+                  value={empContract}
+                  onIonChange={(e) => setEmpContract(e.detail.value as EmployeeContractType)}
+                >
+                  <IonSelectOption value="clt">CLT</IonSelectOption>
+                  <IonSelectOption value="pj">PJ</IonSelectOption>
+                  <IonSelectOption value="diarista">Diarista</IonSelectOption>
+                  <IonSelectOption value="terceirizado">Terceirizado</IonSelectOption>
+                </IonSelect>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Obra atual (opcional)"
+                  labelPlacement="stacked"
+                  value={empProjectId}
+                  onIonChange={(e) => setEmpProjectId(e.detail.value)}
+                >
+                  <IonSelectOption value="">Sem obra vinculada</IonSelectOption>
+                  {projects.map((p) => (
+                    <IonSelectOption key={p.id} value={p.id}>
+                      {p.name}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
               </IonList>
-              <IonButton expand="block" type="submit" disabled={savingEmp} style={{ marginTop: '16px' }}>
-                {savingEmp ? <IonSpinner name="crescent" /> : 'Cadastrar Funcionário'}
-              </IonButton>
+              <div className="oc-epis-submit-row oc-epis-new-employee-actions">
+                <IonButton className="oc-cta" expand="block" type="submit" disabled={savingEmp}>
+                  {savingEmp ? <IonSpinner name="crescent" /> : 'Cadastrar Funcionário'}
+                </IonButton>
+              </div>
             </form>
           </IonContent>
         </IonModal>
