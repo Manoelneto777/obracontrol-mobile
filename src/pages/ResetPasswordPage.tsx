@@ -1,29 +1,13 @@
-import {
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonPage,
-  IonSpinner,
-  IonText,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/react';
-import { keyOutline, lockClosedOutline } from 'ionicons/icons';
+import { IonButton, IonContent, IonIcon, IonInput, IonList, IonNote, IonPage, IonSpinner } from '@ionic/react';
+import { alertCircleOutline, checkmarkCircleOutline, keyOutline, lockClosedOutline } from 'ionicons/icons';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { AppCard, ErrorState, PageHeader, SkeletonList } from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
 import { isValidPassword, updatePassword } from '@/services/auth';
+
+import './ResetPasswordPage.css';
 
 const ResetPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -72,111 +56,112 @@ const ResetPasswordPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonTitle>Redefinir Senha</IonTitle>
-        </IonToolbar>
-      </IonHeader>
+      <IonContent fullscreen>
+        <PageHeader title="Redefinir Senha" />
 
-      <IonContent className="ion-padding">
-        <div style={{ maxWidth: '440px', margin: '24px auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-            <IonIcon icon={keyOutline} color="primary" style={{ fontSize: '48px' }} />
-            <h1 style={{ margin: '8px 0 4px', fontSize: '1.4rem', fontWeight: 700 }}>Nova senha de acesso</h1>
+        <div className="oc-reset-content">
+          <div className="oc-reset-intro">
+            <IonIcon aria-hidden="true" className="oc-reset-key-icon" icon={keyOutline} />
+            <h2>Nova senha de acesso</h2>
           </div>
 
           {loading ? (
-            <div className="ion-padding ion-text-center">
-              <IonSpinner name="crescent" />
+            <div className="oc-reset-loading">
+              <SkeletonList count={2} variant="row" />
             </div>
           ) : !canReset ? (
-            <IonCard>
-              <IonCardHeader>
-                <IonCardTitle>Link inválido ou expirado</IonCardTitle>
-                <IonCardSubtitle>
-                  Solicite um novo link de recuperação de senha na tela de login para continuar.
-                </IonCardSubtitle>
-              </IonCardHeader>
-              <IonCardContent>
-                <IonButton expand="block" onClick={() => navigate('/login', { replace: true })}>
-                  Ir para o login
-                </IonButton>
-              </IonCardContent>
-            </IonCard>
+            <ErrorState
+              action={{
+                label: 'Ir para o login',
+                onClick: () => navigate('/login', { replace: true }),
+              }}
+              description="Solicite um novo link de recuperação de senha na tela de login para continuar."
+              title="Link inválido ou expirado"
+            />
           ) : (
-            <IonCard>
-              <IonCardHeader>
-                <IonCardTitle>Defina sua nova senha</IonCardTitle>
-                <IonCardSubtitle>Escolha uma senha forte com no mínimo 15 caracteres.</IonCardSubtitle>
-              </IonCardHeader>
-              <IonCardContent>
-                <form onSubmit={handleSubmit}>
-                  <IonList lines="full">
-                    <IonItem>
-                      <IonIcon icon={lockClosedOutline} slot="start" color="medium" />
-                      <IonInput
-                        label="Nova senha"
-                        labelPlacement="stacked"
-                        type="password"
-                        placeholder="Mínimo 15 caracteres"
-                        value={newPassword}
-                        required
-                        autocomplete="new-password"
-                        onIonInput={(e) => setNewPassword(String(e.detail.value ?? ''))}
-                      />
-                    </IonItem>
+            <AppCard
+              className="oc-reset-form-card"
+              title="Defina sua nova senha"
+              meta="Escolha uma senha forte com no mínimo 15 caracteres."
+            >
+              <form onSubmit={handleSubmit}>
+                <IonList className="oc-reset-form-fields">
+                  <div className="oc-reset-field-row">
+                    <IonIcon aria-hidden="true" className="oc-reset-field-icon" icon={lockClosedOutline} />
+                    <IonInput
+                      aria-describedby={
+                        errorMsg ? 'oc-reset-password-error oc-reset-password-note' : 'oc-reset-password-note'
+                      }
+                      aria-invalid={Boolean(errorMsg)}
+                      className="oc-field"
+                      fill="outline"
+                      label="Nova senha"
+                      labelPlacement="stacked"
+                      type="password"
+                      placeholder="Mínimo 15 caracteres"
+                      value={newPassword}
+                      required
+                      autocomplete="new-password"
+                      onIonInput={(e) => setNewPassword(String(e.detail.value ?? ''))}
+                    />
+                  </div>
 
-                    <IonItem>
-                      <IonIcon icon={lockClosedOutline} slot="start" color="medium" />
-                      <IonInput
-                        label="Confirmar nova senha"
-                        labelPlacement="stacked"
-                        type="password"
-                        placeholder="Repita a nova senha"
-                        value={confirmPassword}
-                        required
-                        autocomplete="new-password"
-                        onIonInput={(e) => setConfirmPassword(String(e.detail.value ?? ''))}
-                      />
-                    </IonItem>
-                  </IonList>
+                  <div className="oc-reset-field-row">
+                    <IonIcon aria-hidden="true" className="oc-reset-field-icon" icon={lockClosedOutline} />
+                    <IonInput
+                      aria-describedby={errorMsg ? 'oc-reset-password-error' : undefined}
+                      aria-invalid={Boolean(errorMsg)}
+                      className="oc-field"
+                      fill="outline"
+                      label="Confirmar nova senha"
+                      labelPlacement="stacked"
+                      type="password"
+                      placeholder="Repita a nova senha"
+                      value={confirmPassword}
+                      required
+                      autocomplete="new-password"
+                      onIonInput={(e) => setConfirmPassword(String(e.detail.value ?? ''))}
+                    />
+                  </div>
+                </IonList>
 
-                  <IonNote className="ion-padding-top" style={{ display: 'block', fontSize: '0.8rem' }}>
-                    Por segurança, utilize entre 15 e 128 caracteres.
-                  </IonNote>
+                <IonNote className="oc-reset-password-note" id="oc-reset-password-note">
+                  Por segurança, utilize entre 15 e 128 caracteres.
+                </IonNote>
 
-                  {errorMsg && (
-                    <IonText color="danger">
-                      <p style={{ margin: '12px 0 0', fontSize: '0.88rem' }}>{errorMsg}</p>
-                    </IonText>
-                  )}
+                {errorMsg && (
+                  <div className="oc-reset-feedback oc-reset-feedback--error" id="oc-reset-password-error" role="alert">
+                    <IonIcon aria-hidden="true" icon={alertCircleOutline} />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
 
-                  {successMsg && (
-                    <IonText color="success">
-                      <p style={{ margin: '12px 0 0', fontSize: '0.88rem' }}>{successMsg}</p>
-                    </IonText>
-                  )}
+                {successMsg && (
+                  <div aria-live="polite" className="oc-reset-feedback oc-reset-feedback--success" role="status">
+                    <IonIcon aria-hidden="true" icon={checkmarkCircleOutline} />
+                    <span>{successMsg}</span>
+                  </div>
+                )}
 
-                  <IonButton expand="block" type="submit" disabled={submitting} style={{ marginTop: '20px' }}>
+                <div className="oc-reset-form-actions">
+                  <IonButton className="oc-cta" expand="block" type="submit" disabled={submitting}>
                     {submitting ? <IonSpinner name="crescent" /> : 'Salvar nova senha'}
                   </IonButton>
 
-                  <div style={{ textAlign: 'center', marginTop: '10px' }}>
-                    <IonButton
-                      fill="clear"
-                      size="small"
-                      type="button"
-                      onClick={() => {
-                        clearPasswordRecovery();
-                        navigate('/login', { replace: true });
-                      }}
-                    >
-                      Voltar para o login
-                    </IonButton>
-                  </div>
-                </form>
-              </IonCardContent>
-            </IonCard>
+                  <IonButton
+                    className="oc-link-btn"
+                    fill="clear"
+                    type="button"
+                    onClick={() => {
+                      clearPasswordRecovery();
+                      navigate('/login', { replace: true });
+                    }}
+                  >
+                    Voltar para o login
+                  </IonButton>
+                </div>
+              </form>
+            </AppCard>
           )}
         </div>
       </IonContent>

@@ -135,7 +135,16 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.48 kB JS e 91.61 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/mais/auditoria` não foi verificada visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, filtros sticky, registros longos, paginação, estados vazio/erro e refresher.
 
+### Redefinir senha
+
+- Migrada `ResetPasswordPage`: `PageHeader`, `AppCard`, `SkeletonList` e `ErrorState`.
+- Os 9 estilos inline foram extraídos para `ResetPasswordPage.css`; não havia hex hardcoded e a tela/folha continuam sem cores hex nem estilos inline.
+- Campos usam `oc-field`, mantêm `autocomplete="new-password"` e exibem erros com ícone/texto vinculados via `aria-describedby`; sucesso e erro são anunciados por regiões acessíveis. CTA principal e retorno usam `oc-cta`/`oc-link-btn`.
+- Validação de senha, chamadas de auth, handlers, navegação e tempos existentes foram preservados; Login continua intocado.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.60 kB JS e 92.98 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/reset-password` não foi verificada visualmente por falta de sessão/token de recuperação. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, sucesso, erros de senha/conexão e link inválido/expirado.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **Redefinir senha**; depois callback de autenticação, mantendo Login intocado. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **Callback de autenticação**; manter Login intocado. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.
