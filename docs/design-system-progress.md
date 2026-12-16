@@ -107,7 +107,17 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.47 kB JS e 87.66 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/mais/financeiro` não foi verificada visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, inclusive saldo negativo/positivo, filtros, paginação, FAB e modal.
 
+### Equipe
+
+- Migrada `EquipePage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState`.
+- Os 4 estilos inline foram extraídos para `EquipePage.css`; não havia hex hardcoded e a tela/folha continuam sem cores hex nem estilos inline.
+- Contas, convites e integrantes agora usam cartões base; estados de carregamento, vazio e erro têm apresentação semântica. O seletor de papel, toggle de acesso, cancelamento de convite e ações continuam ligados aos mesmos handlers.
+- Formulário de convite usa `oc-field`, `oc-cta` e `oc-link-btn`; o token gerado é exibido em `AppCard` com quebra de linha para evitar overflow.
+- Serviços, estado, handlers, `IonFab`, `IonToast`, refresher e rota de retorno foram preservados.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.98 kB JS e 89.34 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/mais/equipe` e o modal não foram verificados visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, incluindo contas próprias/desativadas, convites nos três estados, formulário/token, foco e alvos.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **Equipe**; depois Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **Mais**; depois Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

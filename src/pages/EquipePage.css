@@ -1,0 +1,115 @@
+.oc-equipe-loading,
+.oc-equipe-content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.oc-equipe-loading {
+  padding-bottom: var(--space-6);
+}
+
+.oc-equipe-loading .oc-skeleton-item {
+  min-height: 112px;
+}
+
+.oc-equipe-content {
+  padding-bottom: calc(var(--space-6) + 72px);
+}
+
+.oc-equipe-section + .oc-equipe-section {
+  margin-top: var(--space-6);
+}
+
+.oc-equipe-section-title {
+  margin: 0 0 var(--space-3);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.oc-equipe-account-card,
+.oc-equipe-invitation-card,
+.oc-equipe-member-card {
+  margin-bottom: var(--space-3);
+}
+
+.oc-equipe-account-card {
+  min-height: 128px;
+  align-items: flex-start;
+}
+
+.oc-equipe-account-card .oc-app-card__title,
+.oc-equipe-invitation-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-equipe-account-card .oc-app-card__trailing,
+.oc-equipe-invitation-card .oc-app-card__trailing {
+  align-self: flex-start;
+}
+
+.oc-equipe-account-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-equipe-role-select {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.oc-equipe-invitation-card {
+  min-height: 88px;
+}
+
+.oc-equipe-invitation-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.oc-equipe-revoke-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-equipe-revoke-button::part(native) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-equipe-member-card {
+  min-height: 88px;
+}
+
+.oc-equipe-form-fields {
+  --background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.oc-equipe-invite-actions {
+  margin-top: var(--space-4);
+}
+
+.oc-equipe-token-card {
+  display: block;
+  margin-top: var(--space-4);
+}
+
+.oc-equipe-token-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-equipe-token {
+  display: block;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}

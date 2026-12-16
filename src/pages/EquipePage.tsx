@@ -1,23 +1,14 @@
 import {
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
   IonContent,
   IonFab,
   IonFabButton,
   IonHeader,
   IonIcon,
   IonInput,
-  IonItem,
-  IonLabel,
   IonList,
-  IonListHeader,
   IonModal,
   IonPage,
   IonRefresher,
@@ -25,7 +16,6 @@ import {
   IonSelect,
   IonSelectOption,
   IonSpinner,
-  IonText,
   IonTitle,
   IonToast,
   IonToggle,
@@ -35,6 +25,15 @@ import {
 import { personAddOutline, trashOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
+import {
+  AppCard,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonList,
+  StatusChip,
+  type StatusChipType,
+} from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
 import {
   changeTeamAccess,
@@ -46,6 +45,8 @@ import {
   type TeamInvitationSummary,
 } from '@/services/team';
 import type { InviteRole, TeamAccount, TeamMember, UserRole } from '@/types/database';
+
+import './EquipePage.css';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Administrador',
@@ -162,124 +163,135 @@ const EquipePage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonButtons slot="start">
-            <IonBackButton defaultHref="/tabs/mais" />
-          </IonButtons>
-          <IonTitle>Equipe e Acessos</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent>
+      <IonContent fullscreen>
         <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
           <IonRefresherContent />
         </IonRefresher>
 
+        <PageHeader
+          actions={
+            <IonButtons>
+              <IonBackButton defaultHref="/tabs/mais" />
+            </IonButtons>
+          }
+          title="Equipe e Acessos"
+        />
+
         {loading ? (
-          <div className="ion-padding ion-text-center">
-            <IonSpinner name="crescent" />
+          <div className="oc-equipe-loading">
+            <SkeletonList count={3} />
           </div>
         ) : error ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="danger">{error}</IonText>
-          </div>
+          <ErrorState description={error} title="Não foi possível carregar a equipe" />
         ) : isAdmin ? (
-          <>
-            <IonList inset>
-              <IonListHeader>
-                <IonLabel>Contas da Empresa ({accounts.length})</IonLabel>
-              </IonListHeader>
+          <div className="oc-equipe-content oc-equipe-content--admin">
+            <section aria-labelledby="oc-equipe-accounts-title" className="oc-equipe-section">
+              <h2 className="oc-equipe-section-title" id="oc-equipe-accounts-title">
+                Contas da Empresa ({accounts.length})
+              </h2>
               {accounts.map((acc) => {
                 const isSelf = acc.id === user?.id;
                 return (
-                  <IonItem key={acc.id}>
-                    <IonLabel>
-                      <h2>{acc.full_name}</h2>
-                      <p>{acc.email}</p>
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '6px' }}>
-                        <IonSelect
-                          aria-label={`Papel de ${acc.full_name}`}
-                          interface="popover"
-                          value={acc.role}
-                          disabled={isSelf}
-                          onIonChange={(e) => void handleRoleChange(acc, e.detail.value as UserRole)}
-                        >
-                          <IonSelectOption value="admin">Administrador</IonSelectOption>
-                          <IonSelectOption value="manager">Gerente</IonSelectOption>
-                          <IonSelectOption value="member">Colaborador</IonSelectOption>
-                        </IonSelect>
-                      </div>
-                    </IonLabel>
-                    <IonToggle
-                      slot="end"
-                      checked={acc.is_active}
-                      disabled={isSelf}
-                      aria-label={`Ativar ou desativar ${acc.full_name}`}
-                      onIonChange={(e) => void handleActiveToggle(acc, e.detail.checked)}
-                    />
-                  </IonItem>
+                  <AppCard
+                    className="oc-equipe-account-card"
+                    key={acc.id}
+                    meta={acc.email}
+                    title={acc.full_name}
+                    trailing={
+                      <IonToggle
+                        className="oc-equipe-account-toggle"
+                        checked={acc.is_active}
+                        disabled={isSelf}
+                        aria-label={`Ativar ou desativar ${acc.full_name}`}
+                        onIonChange={(e) => void handleActiveToggle(acc, e.detail.checked)}
+                      />
+                    }
+                  >
+                    <div className="oc-equipe-role-select">
+                      <IonSelect
+                        aria-label={`Papel de ${acc.full_name}`}
+                        className="oc-field"
+                        fill="outline"
+                        interface="popover"
+                        value={acc.role}
+                        disabled={isSelf}
+                        onIonChange={(e) => void handleRoleChange(acc, e.detail.value as UserRole)}
+                      >
+                        <IonSelectOption value="admin">Administrador</IonSelectOption>
+                        <IonSelectOption value="manager">Gerente</IonSelectOption>
+                        <IonSelectOption value="member">Colaborador</IonSelectOption>
+                      </IonSelect>
+                    </div>
+                  </AppCard>
                 );
               })}
-            </IonList>
+            </section>
 
-            <IonList inset>
-              <IonListHeader>
-                <IonLabel>Convites ({invitations.length})</IonLabel>
-              </IonListHeader>
+            <section aria-labelledby="oc-equipe-invitations-title" className="oc-equipe-section">
+              <h2 className="oc-equipe-section-title" id="oc-equipe-invitations-title">
+                Convites ({invitations.length})
+              </h2>
               {invitations.length === 0 ? (
-                <IonItem>
-                  <IonLabel color="medium">Nenhum convite registrado.</IonLabel>
-                </IonItem>
+                <EmptyState
+                  description="Convites enviados pela empresa aparecerão aqui."
+                  title="Nenhum convite registrado."
+                />
               ) : (
                 invitations.map((inv) => {
                   const statusLabel = inv.accepted_at ? 'Aceito' : inv.revoked_at ? 'Revogado' : 'Pendente';
-                  const statusColor = inv.accepted_at ? 'success' : inv.revoked_at ? 'medium' : 'warning';
+                  const statusType: StatusChipType = inv.accepted_at
+                    ? 'success'
+                    : inv.revoked_at
+                      ? 'neutral'
+                      : 'warning';
                   return (
-                    <IonItem key={inv.id}>
-                      <IonLabel>
-                        <h3>{inv.email}</h3>
-                        <p>
-                          {ROLE_LABELS[inv.role]} · Expira em{' '}
-                          {inv.expires_at.slice(0, 10).split('-').reverse().join('/')}
-                        </p>
-                      </IonLabel>
-                      <IonBadge color={statusColor} slot="end">
-                        {statusLabel}
-                      </IonBadge>
-                      {!inv.accepted_at && !inv.revoked_at && (
-                        <IonButton
-                          slot="end"
-                          fill="clear"
-                          color="danger"
-                          onClick={() => void handleRevoke(inv.id)}
-                          aria-label="Cancelar convite"
-                        >
-                          <IonIcon icon={trashOutline} slot="icon-only" />
-                        </IonButton>
-                      )}
-                    </IonItem>
+                    <AppCard
+                      className="oc-equipe-invitation-card"
+                      key={inv.id}
+                      meta={`${ROLE_LABELS[inv.role]} · Expira em ${inv.expires_at.slice(0, 10).split('-').reverse().join('/')}`}
+                      title={inv.email}
+                      trailing={
+                        <div className="oc-equipe-invitation-actions">
+                          <StatusChip label={statusLabel} status={statusType} />
+                          {!inv.accepted_at && !inv.revoked_at && (
+                            <IonButton
+                              className="oc-equipe-revoke-button"
+                              fill="clear"
+                              color="danger"
+                              onClick={() => void handleRevoke(inv.id)}
+                              aria-label="Cancelar convite"
+                            >
+                              <IonIcon icon={trashOutline} slot="icon-only" />
+                            </IonButton>
+                          )}
+                        </div>
+                      }
+                    />
                   );
                 })
               )}
-            </IonList>
-          </>
+            </section>
+          </div>
         ) : (
-          <IonList inset>
-            <IonListHeader>
-              <IonLabel>Integrantes da Equipe ({members.length})</IonLabel>
-            </IonListHeader>
-            {members.map((m) => (
-              <IonItem key={m.id}>
-                <IonLabel>
-                  <h2>{m.full_name}</h2>
-                </IonLabel>
-                <IonBadge slot="end" color="primary">
-                  {ROLE_LABELS[m.role]}
-                </IonBadge>
-              </IonItem>
-            ))}
-          </IonList>
+          <div className="oc-equipe-content">
+            <section aria-labelledby="oc-equipe-members-title" className="oc-equipe-section">
+              <h2 className="oc-equipe-section-title" id="oc-equipe-members-title">
+                Integrantes da Equipe ({members.length})
+              </h2>
+              {members.length === 0 ? (
+                <EmptyState description="Os integrantes vinculados à empresa aparecerão aqui." title="Equipe vazia." />
+              ) : (
+                members.map((member) => (
+                  <AppCard
+                    className="oc-equipe-member-card"
+                    key={member.id}
+                    title={member.full_name}
+                    trailing={<StatusChip label={ROLE_LABELS[member.role]} status="info" />}
+                  />
+                ))
+              )}
+            </section>
+          </div>
         )}
 
         {isAdmin && (
@@ -301,50 +313,52 @@ const EquipePage: React.FC = () => {
             <IonToolbar>
               <IonTitle>Convidar Integrante</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setInviteOpen(false)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setInviteOpen(false)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           <IonContent className="ion-padding">
             <form onSubmit={handleSendInvite}>
-              <IonList>
-                <IonItem>
-                  <IonInput
-                    label="E-mail do convidado"
-                    labelPlacement="stacked"
-                    type="email"
-                    value={inviteEmail}
-                    required
-                    onIonInput={(e) => setInviteEmail(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
-                <IonItem>
-                  <IonSelect
-                    label="Papel"
-                    labelPlacement="stacked"
-                    value={inviteRole}
-                    onIonChange={(e) => setInviteRole(e.detail.value as InviteRole)}
-                  >
-                    <IonSelectOption value="member">Colaborador</IonSelectOption>
-                    <IonSelectOption value="manager">Gerente</IonSelectOption>
-                  </IonSelect>
-                </IonItem>
+              <IonList className="oc-equipe-form-fields">
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="E-mail do convidado"
+                  labelPlacement="stacked"
+                  type="email"
+                  value={inviteEmail}
+                  required
+                  onIonInput={(e) => setInviteEmail(String(e.detail.value ?? ''))}
+                />
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Papel"
+                  labelPlacement="stacked"
+                  value={inviteRole}
+                  onIonChange={(e) => setInviteRole(e.detail.value as InviteRole)}
+                >
+                  <IonSelectOption value="member">Colaborador</IonSelectOption>
+                  <IonSelectOption value="manager">Gerente</IonSelectOption>
+                </IonSelect>
               </IonList>
-              <IonButton expand="block" type="submit" disabled={saving} style={{ marginTop: '16px' }}>
-                {saving ? <IonSpinner name="crescent" /> : 'Gerar Convite'}
-              </IonButton>
+              <div className="oc-equipe-invite-actions">
+                <IonButton className="oc-cta" expand="block" type="submit" disabled={saving}>
+                  {saving ? <IonSpinner name="crescent" /> : 'Gerar Convite'}
+                </IonButton>
+              </div>
             </form>
 
             {generatedToken && (
-              <IonCard className="ion-margin-top">
-                <IonCardHeader>
-                  <IonCardTitle style={{ fontSize: '1rem' }}>Token gerado</IonCardTitle>
-                  <IonCardSubtitle>Compartilhe este token com o convidado:</IonCardSubtitle>
-                </IonCardHeader>
-                <IonCardContent>
-                  <code style={{ wordBreak: 'break-all', fontSize: '0.85rem' }}>{generatedToken}</code>
-                </IonCardContent>
-              </IonCard>
+              <AppCard
+                className="oc-equipe-token-card"
+                title="Token gerado"
+                meta="Compartilhe este token com o convidado:"
+              >
+                <code className="oc-equipe-token">{generatedToken}</code>
+              </AppCard>
             )}
           </IonContent>
         </IonModal>
