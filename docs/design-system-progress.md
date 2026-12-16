@@ -46,8 +46,28 @@
 - Alvos medidos no showcase: CTA 56px, campo 56px, botão de link 44px e cartão interativo 88px. Movimento reduzido desativa a animação do skeleton; modal abre e fecha.
 - Rotas reais autenticadas continuam sem validação visual porque o ambiente não tinha sessão.
 
+## Fase 3 — Tela piloto
+
+- Migrada somente `ObrasPage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState` aplicados à apresentação.
+- Os 12 `style={{...}}` estáticos foram removidos e extraídos para `ObrasPage.css`; não havia hex hardcoded antes e continuam sem hex na página/folha migrada.
+- Resumos e obras agora usam `AppCard`; estados de carregamento, vazio e erro usam os componentes base. Status mantêm os mesmos rótulos, agora com ícones e semântica de estado.
+- Os filtros continuam em `IonChip` por serem controles interativos; seus alvos foram elevados a 44px. Busca, filtros, refresher, FAB, modal, toast e handlers de dados foram preservados.
+- Formulário do modal usa campos outline com `oc-field`, CTA primário `oc-cta` e botão Fechar `oc-link-btn`. O botão destrutivo mantém `color="danger"`.
+- A composição visual usa `PageHeader` no conteúdo rolável; a busca passa a acompanhar o conteúdo da tela. Conferir manualmente sua usabilidade durante a rolagem.
+- Criado teste unitário da tela cobrindo estados/status exibidos, filtro por situação e estado vazio.
+
+### Validação da Fase 3
+
+- `npm run test:unit`: passou; 7 arquivos, 20 testes, incluindo 2 testes focados na tela.
+- `npm run lint`: passou; ESLint, typecheck E2E e Prettier.
+- `npx tsc --noEmit`: passou.
+- `npm run build`: passou; bundle moderno 1,786.61 kB JS e 77.47 kB CSS. Em relação à Fase 2 (+6.20 kB JS, +7.67 kB CSS), componentes base passaram a ser usados pela tela de produção. O aviso preexistente de chunks acima de 500 kB continua.
+- `node scripts/check-contrast.mjs`: passou; pares definidos atendem aos mínimos nos temas claro e escuro.
+- `git diff --check`: passou. Busca por inline styles e cores hex na página/folha migrada não encontrou ocorrências.
+- Tentativa de abrir `/tabs/obras` no navegador foi redirecionada a `/login`; sem sessão, a verificação visual autenticada não foi possível.
+- Conferência manual pendente: `/tabs/obras` em 390×844 e 1280×800, claro/escuro e `html { font-size: 20px }`; validar safe area/tab bar, hero, busca ao rolar, filtros, cartões/estados, foco/alvos, modal e FAB/refresher/toast.
+
 ## Pendências / próxima fase
 
-- Próxima fase, somente após autorização: **Fase 3 — migração piloto de ObrasPage**.
-- Validar o piloto em 390×844 e 1280×800, nos modos claro/escuro, com sessão autenticada; conferir tab bar/safe area, FAB, refresher, modal e toast sem alterar sua lógica.
+- Próxima fase, somente após autorização: **Fase 4 — migração das demais telas**, uma por vez e na ordem da auditoria.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

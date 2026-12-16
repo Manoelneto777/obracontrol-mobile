@@ -1,22 +1,13 @@
 import {
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
   IonChip,
-  IonCol,
   IonContent,
   IonFab,
   IonFabButton,
-  IonGrid,
   IonHeader,
   IonIcon,
   IonInput,
-  IonItem,
   IonLabel,
   IonList,
   IonModal,
@@ -24,23 +15,32 @@ import {
   IonProgressBar,
   IonRefresher,
   IonRefresherContent,
-  IonRow,
   IonSearchbar,
   IonSelect,
   IonSelectOption,
   IonSpinner,
-  IonText,
   IonTitle,
   IonToast,
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline, businessOutline, createOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, createOutline, trashOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
+import {
+  AppCard,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonList,
+  StatusChip,
+  type StatusChipType,
+} from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
 import { createProject, deleteProject, getProjects, updateProject } from '@/services/projects';
 import type { Project, ProjectStatus } from '@/types/database';
+
+import './ObrasPage.css';
 
 const STATUS_LABELS: Record<ProjectStatus, string> = {
   planejamento: 'Planejamento',
@@ -49,9 +49,9 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
   pausado: 'Pausado',
 };
 
-const STATUS_COLORS: Record<ProjectStatus, string> = {
-  planejamento: 'medium',
-  em_andamento: 'primary',
+const STATUS_CHIP_TYPES: Record<ProjectStatus, StatusChipType> = {
+  planejamento: 'neutral',
+  em_andamento: 'info',
   concluido: 'success',
   pausado: 'warning',
 };
@@ -185,62 +185,40 @@ const ObrasPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonTitle>Obras</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
+      <IonContent fullscreen>
+        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
+
+        <PageHeader title="Obras" />
+
+        <div className="oc-obras-search">
           <IonSearchbar
             placeholder="Buscar obra..."
             value={search}
             onIonInput={(e) => setSearch(String(e.detail.value ?? ''))}
           />
-        </IonToolbar>
-      </IonHeader>
+        </div>
 
-      <IonContent>
-        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
-          <IonRefresherContent />
-        </IonRefresher>
+        <div className="oc-obras-summary">
+          <AppCard className="oc-obras-summary-card" title="Obras ativas">
+            <strong className="oc-obras-summary-value num">
+              {summary.inProgress} / {summary.total}
+            </strong>
+          </AppCard>
+          <AppCard className="oc-obras-summary-card" title="Progresso médio">
+            <strong className="oc-obras-summary-value num">{summary.avgProgress}%</strong>
+          </AppCard>
+        </div>
 
-        <IonGrid className="ion-padding-horizontal ion-padding-top">
-          <IonRow>
-            <IonCol size="6">
-              <IonCard style={{ margin: 0 }}>
-                <IonCardContent className="ion-text-center">
-                  <IonText color="medium">
-                    <small>Obras ativas</small>
-                  </IonText>
-                  <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>
-                    {summary.inProgress} / {summary.total}
-                  </div>
-                </IonCardContent>
-              </IonCard>
-            </IonCol>
-            <IonCol size="6">
-              <IonCard style={{ margin: 0 }}>
-                <IonCardContent className="ion-text-center">
-                  <IonText color="medium">
-                    <small>Progresso médio</small>
-                  </IonText>
-                  <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>{summary.avgProgress}%</div>
-                </IonCardContent>
-              </IonCard>
-            </IonCol>
-          </IonRow>
-        </IonGrid>
-
-        <div
-          className="ion-padding-horizontal ion-padding-top"
-          style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}
-        >
+        <div aria-label="Filtrar obras por situação" className="oc-obras-filters" role="group">
           {(['all', 'em_andamento', 'planejamento', 'pausado', 'concluido'] as const).map((st) => (
             <IonChip
               key={st}
               outline={statusFilter !== st}
               color={statusFilter === st ? 'primary' : 'medium'}
               onClick={() => setStatusFilter(st)}
-              style={{ flexShrink: 0 }}
+              className="oc-obras-filter-chip"
             >
               <IonLabel>{st === 'all' ? 'Todas' : STATUS_LABELS[st]}</IonLabel>
             </IonChip>
@@ -248,56 +226,32 @@ const ObrasPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="ion-padding ion-text-center">
-            <IonSpinner name="crescent" />
+          <div className="oc-obras-loading">
+            <SkeletonList count={3} />
           </div>
         ) : error ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="danger">{error}</IonText>
-            <div className="ion-padding-top">
-              <IonButton size="small" onClick={() => void loadProjects()}>
-                Tentar novamente
-              </IonButton>
-            </div>
-          </div>
+          <ErrorState
+            description={error}
+            onRetry={() => void loadProjects()}
+            title="Não foi possível carregar as obras"
+          />
         ) : filtered.length === 0 ? (
-          <div className="ion-padding ion-text-center">
-            <IonIcon icon={businessOutline} color="medium" style={{ fontSize: '40px' }} />
-            <IonText color="medium">
-              <p>Nenhuma obra encontrada.</p>
-            </IonText>
-          </div>
+          <EmptyState description="Tente ajustar a busca ou os filtros." title="Nenhuma obra encontrada." />
         ) : (
-          filtered.map((project) => (
-            <IonCard key={project.id}>
-              <IonCardHeader>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <IonCardTitle style={{ fontSize: '1.05rem' }}>{project.name}</IonCardTitle>
-                    <IonCardSubtitle>{formatCurrency(Number(project.budget))}</IonCardSubtitle>
-                  </div>
-                  <IonBadge color={STATUS_COLORS[project.status]}>{STATUS_LABELS[project.status]}</IonBadge>
-                </div>
-              </IonCardHeader>
-
-              <IonCardContent>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    marginBottom: '6px',
-                    fontSize: '0.85rem',
-                  }}
-                >
+          <div className="oc-obras-project-list">
+            {filtered.map((project) => (
+              <AppCard
+                className="oc-obras-project-card"
+                key={project.id}
+                meta={formatCurrency(Number(project.budget))}
+                title={project.name}
+                trailing={
+                  <StatusChip label={STATUS_LABELS[project.status]} status={STATUS_CHIP_TYPES[project.status]} />
+                }
+              >
+                <div className="oc-obras-progress-row">
                   <span>Avanço físico</span>
-                  <strong>{project.progress}%</strong>
+                  <strong className="num">{project.progress}%</strong>
                 </div>
                 <IonProgressBar
                   value={Math.min(100, Math.max(0, project.progress)) / 100}
@@ -305,22 +259,21 @@ const ObrasPage: React.FC = () => {
                 />
 
                 {isManagerOrAdmin && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      marginTop: '10px',
-                    }}
-                  >
-                    <IonButton fill="clear" size="small" onClick={() => openEditModal(project)}>
+                  <div className="oc-obras-project-actions">
+                    <IonButton
+                      className="oc-obras-edit-button"
+                      fill="clear"
+                      size="small"
+                      onClick={() => openEditModal(project)}
+                    >
                       <IonIcon icon={createOutline} slot="start" />
                       Editar
                     </IonButton>
                   </div>
                 )}
-              </IonCardContent>
-            </IonCard>
-          ))
+              </AppCard>
+            ))}
+          </div>
         )}
 
         {isManagerOrAdmin && (
@@ -336,68 +289,70 @@ const ObrasPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>{editing ? 'Editar Obra' : 'Nova Obra'}</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setModalOpen(false)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setModalOpen(false)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
 
           <IonContent className="ion-padding">
             <form onSubmit={handleSave}>
-              <IonList>
-                <IonItem>
-                  <IonInput
-                    label="Nome da obra"
-                    labelPlacement="stacked"
-                    value={name}
-                    required
-                    onIonInput={(e) => setName(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+              <IonList className="oc-obras-form-fields">
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Nome da obra"
+                  labelPlacement="stacked"
+                  value={name}
+                  required
+                  onIonInput={(e) => setName(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonSelect
-                    label="Situação"
-                    labelPlacement="stacked"
-                    value={status}
-                    onIonChange={(e) => setStatus(e.detail.value as ProjectStatus)}
-                  >
-                    {Object.entries(STATUS_LABELS).map(([key, label]) => (
-                      <IonSelectOption key={key} value={key}>
-                        {label}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Situação"
+                  labelPlacement="stacked"
+                  value={status}
+                  onIonChange={(e) => setStatus(e.detail.value as ProjectStatus)}
+                >
+                  {Object.entries(STATUS_LABELS).map(([key, label]) => (
+                    <IonSelectOption key={key} value={key}>
+                      {label}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonInput
-                    label="Orçamento (R$)"
-                    labelPlacement="stacked"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={budget}
-                    required
-                    onIonInput={(e) => setBudget(String(e.detail.value ?? '0'))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Orçamento (R$)"
+                  labelPlacement="stacked"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={budget}
+                  required
+                  onIonInput={(e) => setBudget(String(e.detail.value ?? '0'))}
+                />
 
-                <IonItem>
-                  <IonInput
-                    label="Progresso (%)"
-                    labelPlacement="stacked"
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={progress}
-                    required
-                    onIonInput={(e) => setProgress(String(e.detail.value ?? '0'))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Progresso (%)"
+                  labelPlacement="stacked"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={progress}
+                  required
+                  onIonInput={(e) => setProgress(String(e.detail.value ?? '0'))}
+                />
               </IonList>
 
-              <div className="ion-padding-top" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <IonButton expand="block" type="submit" disabled={saving}>
+              <div className="oc-obras-modal-actions ion-padding-top">
+                <IonButton className="oc-cta" expand="block" type="submit" disabled={saving}>
                   {saving ? <IonSpinner name="crescent" /> : 'Salvar Obra'}
                 </IonButton>
                 {editing && (
@@ -405,6 +360,7 @@ const ObrasPage: React.FC = () => {
                     expand="block"
                     color="danger"
                     fill="outline"
+                    className="oc-obras-delete-button"
                     type="button"
                     disabled={saving}
                     onClick={handleDelete}

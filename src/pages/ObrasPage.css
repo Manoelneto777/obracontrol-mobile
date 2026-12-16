@@ -1,0 +1,147 @@
+.oc-obras-search {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.oc-obras-search ion-searchbar {
+  padding: 0;
+}
+
+.oc-obras-summary {
+  display: grid;
+  max-width: 960px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.oc-obras-summary-card {
+  min-height: 112px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.oc-obras-summary-card .oc-app-card__body {
+  align-items: center;
+}
+
+.oc-obras-summary-card .oc-app-card__title {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.oc-obras-summary-value {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.oc-obras-filters {
+  display: flex;
+  gap: 6px;
+  max-width: 960px;
+  overflow-x: auto;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-3);
+  scrollbar-width: thin;
+}
+
+.oc-obras-filter-chip {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.oc-obras-loading,
+.oc-obras-project-list {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+.oc-obras-loading .oc-skeleton-list {
+  gap: var(--space-3);
+}
+
+.oc-obras-loading .oc-skeleton-item {
+  min-height: 160px;
+}
+
+.oc-obras-project-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.oc-obras-project-card {
+  min-height: 160px;
+  align-items: flex-start;
+}
+
+.oc-obras-project-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-obras-project-card .oc-app-card__trailing {
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.oc-obras-project-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-obras-progress-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.oc-obras-progress-row strong {
+  color: var(--text);
+}
+
+.oc-obras-project-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.oc-obras-edit-button {
+  --color: var(--action);
+  min-height: 44px;
+}
+
+.oc-obras-edit-button::part(native) {
+  min-height: 44px;
+}
+
+.oc-obras-form-fields {
+  --background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.oc-obras-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oc-obras-delete-button {
+  min-height: 56px;
+}
+
+.oc-obras-delete-button::part(native) {
+  min-height: 56px;
+}
