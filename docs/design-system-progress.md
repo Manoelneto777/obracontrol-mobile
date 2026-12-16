@@ -29,6 +29,25 @@
 
 ## Pendências / próxima fase
 
-- Próxima fase, somente após autorização: **Fase 2 — Componentes base e showcase**.
-- A validação visual das telas autenticadas em 390×844 e 1280×800, em claro e escuro, permanece pendente.
-- Não houve migração de telas nem criação do showcase nesta fase.
+- **Fase 2 — Componentes base e showcase:** concluída em 2026-12-16.
+- Criados `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState`, `ErrorState` e `OfflineBanner`, exportados por `src/components/ui/index.ts`.
+- Criado `src/pages/DesignSystemShowcase.tsx`; a rota `/design-system` é registrada somente em DEV e carrega a página por import dinâmico.
+- A folha sobreposta do `PageHeader` foi mantida sem puxar o conteúdo seguinte para baixo da decoração, evitando corte do título da primeira seção.
+- O sheet do showcase usa breakpoints Ionic; o handle interno em inglês foi substituído por indicador decorativo acessível como artefato oculto.
+- Telas de negócio migradas: nenhuma. A fase adicionou showcase e componentes reutilizáveis, sem mexer em handlers ou dados existentes.
+
+### Validação da Fase 2
+
+- `npm run lint`, `npx tsc --noEmit` e `npm run build`: passaram.
+- `npm run test:unit`: passou; 6 arquivos e 18 testes.
+- `node scripts/check-contrast.mjs`: passou nos temas claro e escuro.
+- Build de produção: sem arquivos nem referências a `DesignSystemShowcase`, `oc-showcase`, `oc-app-card` ou `oc-status-chip`; showcase e CSS dos componentes não entram no bundle enquanto só forem usados pelo showcase DEV.
+- Navegador em `/design-system`: verificados 390×844 e 1280×800, claro e escuro, com `html { font-size: 20px }`; sem overflow horizontal. Desktop centralizado em 960px.
+- Alvos medidos no showcase: CTA 56px, campo 56px, botão de link 44px e cartão interativo 88px. Movimento reduzido desativa a animação do skeleton; modal abre e fecha.
+- Rotas reais autenticadas continuam sem validação visual porque o ambiente não tinha sessão.
+
+## Pendências / próxima fase
+
+- Próxima fase, somente após autorização: **Fase 3 — migração piloto de ObrasPage**.
+- Validar o piloto em 390×844 e 1280×800, nos modos claro/escuro, com sessão autenticada; conferir tab bar/safe area, FAB, refresher, modal e toast sem alterar sua lógica.
+- As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

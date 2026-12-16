@@ -1,6 +1,6 @@
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Navigate, Route, useLocation, useNavigate } from 'react-router-dom';
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -36,6 +36,8 @@ import './theme/tokens.css';
 import './theme/variables.css';
 import './theme/components.css';
 
+const DesignSystemShowcase = import.meta.env.DEV ? React.lazy(() => import('@/pages/DesignSystemShowcase')) : null;
+
 setupIonicReact();
 
 const RecoveryRouteWatcher: React.FC = () => {
@@ -59,6 +61,16 @@ const App: React.FC = () => (
         <IonReactRouter>
           <RecoveryRouteWatcher />
           <IonRouterOutlet>
+            {import.meta.env.DEV && DesignSystemShowcase ? (
+              <Route
+                path="/design-system"
+                element={
+                  <Suspense fallback={null}>
+                    <DesignSystemShowcase />
+                  </Suspense>
+                }
+              />
+            ) : null}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />

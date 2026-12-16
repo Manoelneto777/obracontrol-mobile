@@ -1,0 +1,231 @@
+.oc-showcase-theme-toggle {
+  --color: #ffffff;
+  --border-radius: 12px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-showcase-theme-toggle::part(native) {
+  min-height: 44px;
+  color: #ffffff;
+}
+
+.oc-showcase {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.oc-showcase-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.oc-showcase-section > h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.oc-showcase-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.oc-showcase-swatch-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.oc-showcase-swatch {
+  min-height: 54px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-field);
+}
+
+.oc-showcase-swatch--surface {
+  background: var(--surface);
+}
+
+.oc-showcase-swatch--raised {
+  background: var(--surface-raised);
+}
+
+.oc-showcase-swatch--text {
+  background: var(--text);
+}
+
+.oc-showcase-swatch--text-soft {
+  background: var(--text-soft);
+}
+
+.oc-showcase-swatch--action,
+.oc-showcase-swatch--ultramarine {
+  background: var(--ultramarine);
+}
+
+.oc-showcase-swatch--amber {
+  background: var(--amber);
+}
+
+.oc-showcase-swatch--danger {
+  background: var(--text-danger);
+}
+
+.oc-showcase-swatch--success {
+  background: var(--text-success);
+}
+
+.oc-showcase-display-sample {
+  margin: 0;
+  font-size: 24px;
+}
+
+.oc-showcase-body-sample {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 16px;
+}
+
+.oc-showcase-number {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.oc-showcase-shape-grid,
+.oc-showcase-chip-list,
+.oc-showcase-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.oc-showcase-shape,
+.oc-showcase-shadow {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.oc-showcase-shape--chip {
+  border-radius: var(--radius-chip);
+}
+
+.oc-showcase-shape--field {
+  border-radius: var(--radius-field);
+}
+
+.oc-showcase-shape--card {
+  border-radius: var(--radius-md);
+}
+
+.oc-showcase-shape--sheet {
+  border-radius: var(--radius-sheet);
+}
+
+.oc-showcase-shadow {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.oc-showcase-shadow--card {
+  box-shadow: var(--shadow-card);
+}
+
+.oc-showcase-shadow--cta {
+  box-shadow: var(--shadow-cta);
+}
+
+.oc-showcase-stack,
+.oc-showcase-skeleton-grid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.oc-showcase-leading-mark {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-chip);
+  background: var(--amber);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.oc-showcase-state-grid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.oc-showcase-state-grid > * {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.oc-showcase-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 520px;
+}
+
+.oc-showcase-form ion-input {
+  --background: var(--surface-raised);
+}
+
+.oc-showcase-sheet {
+  display: grid;
+  gap: var(--space-4);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--space-6)) var(--space-4)
+    var(--space-6);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.oc-showcase-sheet__handle {
+  width: 36px;
+  height: 4px;
+  justify-self: center;
+  border-radius: 999px;
+  background: var(--border-field);
+}
+
+.oc-showcase-sheet h2,
+.oc-showcase-sheet p {
+  margin: 0;
+}
+
+.oc-showcase-sheet p {
+  color: var(--text-soft);
+}
+
+@media (min-width: 700px) {
+  .oc-showcase {
+    padding: var(--space-6);
+  }
+
+  .oc-showcase-state-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

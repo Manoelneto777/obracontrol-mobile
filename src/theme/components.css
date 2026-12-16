@@ -84,13 +84,17 @@ h6 {
 }
 
 .oc-link-btn {
+  --background: transparent;
+  --box-shadow: none;
   --color: var(--action);
+  min-height: 44px;
   font-family: var(--font-body);
   font-weight: 600;
   text-transform: none;
 }
 
 .oc-link-btn::part(native) {
+  min-height: 44px;
   font-weight: 600;
   text-transform: none;
 }
