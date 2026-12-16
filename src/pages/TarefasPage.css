@@ -1,0 +1,111 @@
+.oc-tarefas-controls {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+}
+
+.oc-tarefas-project-filter {
+  display: block;
+  min-height: 56px;
+  margin-top: var(--space-2);
+}
+
+.oc-tarefas-loading,
+.oc-tarefas-list {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.oc-tarefas-loading .oc-skeleton-item {
+  min-height: 180px;
+}
+
+.oc-tarefas-list {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: calc(var(--space-6) + 72px);
+}
+
+.oc-tarefas-task-card {
+  min-height: 180px;
+  align-items: flex-start;
+}
+
+.oc-tarefas-task-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-tarefas-task-card .oc-app-card__trailing {
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.oc-tarefas-task-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-tarefas-due-date {
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+}
+
+.oc-tarefas-due-date strong {
+  color: var(--text);
+}
+
+.oc-tarefas-task-actions,
+.oc-tarefas-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oc-tarefas-task-actions {
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.oc-tarefas-move-button {
+  min-height: 44px;
+}
+
+.oc-tarefas-move-button::part(native) {
+  min-height: 44px;
+}
+
+.oc-tarefas-edit-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-tarefas-edit-button::part(native) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.oc-tarefas-form-fields {
+  --background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+}
+
+.oc-tarefas-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oc-tarefas-delete-button {
+  min-height: 56px;
+}
+
+.oc-tarefas-delete-button::part(native) {
+  min-height: 56px;
+}

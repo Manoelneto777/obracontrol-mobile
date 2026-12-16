@@ -1,19 +1,12 @@
 import {
-  IonBadge,
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
   IonContent,
   IonFab,
   IonFabButton,
   IonHeader,
   IonIcon,
   IonInput,
-  IonItem,
   IonLabel,
   IonList,
   IonModal,
@@ -25,15 +18,15 @@ import {
   IonSelect,
   IonSelectOption,
   IonSpinner,
-  IonText,
   IonTitle,
   IonToast,
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline, checkboxOutline, createOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, createOutline, trashOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { AppCard, EmptyState, ErrorState, PageHeader, SkeletonList, StatusChip } from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
 import { formatDueDate, isOverdue, todayInSaoPaulo } from '@/lib/task-planning';
 import { getProjects } from '@/services/projects';
@@ -47,6 +40,8 @@ import {
 } from '@/services/tasks';
 import { getTeamMembers } from '@/services/team';
 import type { Project, TaskStatus, TeamMember } from '@/types/database';
+
+import './TarefasPage.css';
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
   todo: 'A Fazer',
@@ -209,11 +204,14 @@ const TarefasPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonTitle>Tarefas</IonTitle>
-        </IonToolbar>
-        <IonToolbar>
+      <IonContent fullscreen>
+        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
+
+        <PageHeader title="Tarefas" />
+
+        <div className="oc-tarefas-controls">
           <IonSegment value={activeSegment} onIonChange={(e) => setActiveSegment(e.detail.value as TaskStatus)}>
             <IonSegmentButton value="todo">
               <IonLabel>A Fazer ({counts.todo})</IonLabel>
@@ -225,14 +223,14 @@ const TarefasPage: React.FC = () => {
               <IonLabel>Concluído ({counts.done})</IonLabel>
             </IonSegmentButton>
           </IonSegment>
-        </IonToolbar>
-        <IonToolbar>
+
           <IonSelect
             aria-label="Filtrar tarefas por obra"
+            className="oc-tarefas-project-filter"
+            fill="outline"
             interface="popover"
             value={projectFilter}
             onIonChange={(e) => setProjectFilter(e.detail.value)}
-            className="ion-padding-horizontal"
           >
             <IonSelectOption value="all">Todas as obras</IonSelectOption>
             {projects.map((p) => (
@@ -241,67 +239,50 @@ const TarefasPage: React.FC = () => {
               </IonSelectOption>
             ))}
           </IonSelect>
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent>
-        <IonRefresher slot="fixed" onIonRefresh={handleRefresh}>
-          <IonRefresherContent />
-        </IonRefresher>
+        </div>
 
         {loading ? (
-          <div className="ion-padding ion-text-center">
-            <IonSpinner name="crescent" />
+          <div className="oc-tarefas-loading">
+            <SkeletonList count={3} />
           </div>
         ) : error ? (
-          <div className="ion-padding ion-text-center">
-            <IonText color="danger">{error}</IonText>
-          </div>
+          <ErrorState description={error} title="Não foi possível carregar as tarefas" />
         ) : segmentTasks.length === 0 ? (
-          <div className="ion-padding ion-text-center">
-            <IonIcon icon={checkboxOutline} color="medium" style={{ fontSize: '40px' }} />
-            <IonText color="medium">
-              <p>Nenhuma tarefa em &ldquo;{STATUS_LABELS[activeSegment]}&rdquo;.</p>
-            </IonText>
-          </div>
+          <EmptyState
+            description="As tarefas desta etapa aparecerão aqui."
+            title={`Nenhuma tarefa em “${STATUS_LABELS[activeSegment]}”.`}
+          />
         ) : (
-          segmentTasks.map((task) => {
-            const overdue = isOverdue(task, today);
-            return (
-              <IonCard key={task.id}>
-                <IonCardHeader>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <IonCardTitle style={{ fontSize: '1rem' }}>{task.title}</IonCardTitle>
-                      <IonCardSubtitle>
-                        {task.project_name} · {memberName(task.assignee_id)}
-                      </IonCardSubtitle>
-                    </div>
-                    {overdue && <IonBadge color="danger">Atrasada</IonBadge>}
-                  </div>
-                </IonCardHeader>
-
-                <IonCardContent>
-                  <div style={{ fontSize: '0.85rem', marginBottom: '10px' }}>
+          <div className="oc-tarefas-list">
+            {segmentTasks.map((task) => {
+              const overdue = isOverdue(task, today);
+              return (
+                <AppCard
+                  className="oc-tarefas-task-card"
+                  key={task.id}
+                  meta={`${task.project_name} · ${memberName(task.assignee_id)}`}
+                  title={task.title}
+                  trailing={overdue ? <StatusChip label="Atrasada" status="danger" /> : undefined}
+                >
+                  <div className="oc-tarefas-due-date">
                     Prazo: <strong>{formatDueDate(task.due_date)}</strong>
                   </div>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                  <div className="oc-tarefas-task-actions">
+                    <div className="oc-tarefas-status-actions">
                       {task.status !== 'todo' && (
-                        <IonButton size="small" fill="outline" onClick={() => void handleMoveStatus(task, 'todo')}>
+                        <IonButton
+                          className="oc-tarefas-move-button"
+                          size="small"
+                          fill="outline"
+                          onClick={() => void handleMoveStatus(task, 'todo')}
+                        >
                           A Fazer
                         </IonButton>
                       )}
                       {task.status !== 'doing' && (
                         <IonButton
+                          className="oc-tarefas-move-button"
                           size="small"
                           fill="outline"
                           color="warning"
@@ -312,6 +293,7 @@ const TarefasPage: React.FC = () => {
                       )}
                       {task.status !== 'done' && (
                         <IonButton
+                          className="oc-tarefas-move-button"
                           size="small"
                           fill="outline"
                           color="success"
@@ -322,14 +304,20 @@ const TarefasPage: React.FC = () => {
                       )}
                     </div>
 
-                    <IonButton size="small" fill="clear" onClick={() => openEditModal(task)}>
+                    <IonButton
+                      aria-label={`Editar tarefa ${task.title}`}
+                      className="oc-tarefas-edit-button"
+                      size="small"
+                      fill="clear"
+                      onClick={() => openEditModal(task)}
+                    >
                       <IonIcon icon={createOutline} slot="icon-only" />
                     </IonButton>
                   </div>
-                </IonCardContent>
-              </IonCard>
-            );
-          })
+                </AppCard>
+              );
+            })}
+          </div>
         )}
 
         <IonFab vertical="bottom" horizontal="end" slot="fixed">
@@ -343,88 +331,96 @@ const TarefasPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>{editing ? 'Editar Tarefa' : 'Nova Tarefa'}</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setModalOpen(false)}>Fechar</IonButton>
+                <IonButton className="oc-link-btn" onClick={() => setModalOpen(false)}>
+                  Fechar
+                </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
           <IonContent className="ion-padding">
             <form onSubmit={handleSaveTask}>
-              <IonList>
+              <IonList className="oc-tarefas-form-fields">
                 {!editing && (
-                  <IonItem>
-                    <IonSelect
-                      label="Obra"
-                      labelPlacement="stacked"
-                      value={projectId}
-                      onIonChange={(e) => setProjectId(e.detail.value)}
-                    >
-                      {projects.map((p) => (
-                        <IonSelectOption key={p.id} value={p.id}>
-                          {p.name}
-                        </IonSelectOption>
-                      ))}
-                    </IonSelect>
-                  </IonItem>
+                  <IonSelect
+                    className="oc-field"
+                    fill="outline"
+                    label="Obra"
+                    labelPlacement="stacked"
+                    value={projectId}
+                    onIonChange={(e) => setProjectId(e.detail.value)}
+                  >
+                    {projects.map((p) => (
+                      <IonSelectOption key={p.id} value={p.id}>
+                        {p.name}
+                      </IonSelectOption>
+                    ))}
+                  </IonSelect>
                 )}
 
-                <IonItem>
-                  <IonInput
-                    label="Título da tarefa"
-                    labelPlacement="stacked"
-                    value={title}
-                    required
-                    onIonInput={(e) => setTitle(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Título da tarefa"
+                  labelPlacement="stacked"
+                  value={title}
+                  required
+                  onIonInput={(e) => setTitle(String(e.detail.value ?? ''))}
+                />
 
-                <IonItem>
-                  <IonSelect
-                    label="Situação"
-                    labelPlacement="stacked"
-                    value={status}
-                    onIonChange={(e) => setStatus(e.detail.value as TaskStatus)}
-                  >
-                    {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                      <IonSelectOption key={k} value={k}>
-                        {v}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Situação"
+                  labelPlacement="stacked"
+                  value={status}
+                  onIonChange={(e) => setStatus(e.detail.value as TaskStatus)}
+                >
+                  {Object.entries(STATUS_LABELS).map(([k, v]) => (
+                    <IonSelectOption key={k} value={k}>
+                      {v}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonSelect
-                    label="Responsável (opcional)"
-                    labelPlacement="stacked"
-                    value={assigneeId}
-                    onIonChange={(e) => setAssigneeId(e.detail.value)}
-                  >
-                    <IonSelectOption value="">Sem responsável</IonSelectOption>
-                    {members.map((m) => (
-                      <IonSelectOption key={m.id} value={m.id}>
-                        {m.full_name}
-                      </IonSelectOption>
-                    ))}
-                  </IonSelect>
-                </IonItem>
+                <IonSelect
+                  className="oc-field"
+                  fill="outline"
+                  label="Responsável (opcional)"
+                  labelPlacement="stacked"
+                  value={assigneeId}
+                  onIonChange={(e) => setAssigneeId(e.detail.value)}
+                >
+                  <IonSelectOption value="">Sem responsável</IonSelectOption>
+                  {members.map((m) => (
+                    <IonSelectOption key={m.id} value={m.id}>
+                      {m.full_name}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
 
-                <IonItem>
-                  <IonInput
-                    label="Prazo (opcional)"
-                    labelPlacement="stacked"
-                    type="date"
-                    value={dueDate}
-                    onIonInput={(e) => setDueDate(String(e.detail.value ?? ''))}
-                  />
-                </IonItem>
+                <IonInput
+                  className="oc-field"
+                  fill="outline"
+                  label="Prazo (opcional)"
+                  labelPlacement="stacked"
+                  type="date"
+                  value={dueDate}
+                  onIonInput={(e) => setDueDate(String(e.detail.value ?? ''))}
+                />
               </IonList>
 
-              <div className="ion-padding-top" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <IonButton expand="block" type="submit" disabled={saving || (!editing && !projectId)}>
+              <div className="oc-tarefas-modal-actions ion-padding-top">
+                <IonButton
+                  className="oc-cta"
+                  expand="block"
+                  type="submit"
+                  disabled={saving || (!editing && !projectId)}
+                >
                   {saving ? <IonSpinner name="crescent" /> : 'Salvar Tarefa'}
                 </IonButton>
                 {editing && isManagerOrAdmin && (
                   <IonButton
+                    className="oc-tarefas-delete-button"
                     expand="block"
                     color="danger"
                     fill="outline"

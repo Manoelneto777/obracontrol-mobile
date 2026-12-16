@@ -67,7 +67,18 @@
 - Tentativa de abrir `/tabs/obras` no navegador foi redirecionada a `/login`; sem sessão, a verificação visual autenticada não foi possível.
 - Conferência manual pendente: `/tabs/obras` em 390×844 e 1280×800, claro/escuro e `html { font-size: 20px }`; validar safe area/tab bar, hero, busca ao rolar, filtros, cartões/estados, foco/alvos, modal e FAB/refresher/toast.
 
+## Fase 4 — Em andamento
+
+### Tarefas
+
+- Migrada `TarefasPage`: `PageHeader`, `AppCard`, `StatusChip`, `SkeletonList`, `EmptyState` e `ErrorState`.
+- Os 7 estilos inline estáticos foram extraídos para `TarefasPage.css`; não havia hex hardcoded e a tela continua sem cores hex.
+- O segmento e o filtro de obra permanecem acessíveis em uma faixa sticky; busca/filtros, estados, ações de avanço, modal, refresher, FAB e toast mantêm handlers e chamadas existentes.
+- Formulário usa `oc-field`, `oc-cta` e `oc-link-btn`. O botão de edição recebeu rótulo acessível e alvo mínimo de 44px; botões de mudança de etapa também têm alvo mínimo de 44px.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,786.51 kB JS e 79.03 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/tarefas` não foi verificada visualmente: a sessão disponível redireciona rotas protegidas para `/login`. Conferir em 390×844 e 1280×800, claro/escuro, fonte 20px, sticky controls e modal.
+
 ## Pendências / próxima fase
 
-- Próxima fase, somente após autorização: **Fase 4 — migração das demais telas**, uma por vez e na ordem da auditoria.
+- Próxima tela da Fase 4 conforme a auditoria: **EPIs**; depois RDO, Financeiro, Equipe, Mais, Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.
