@@ -117,7 +117,16 @@
 - `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.98 kB JS e 89.34 kB CSS; aviso de chunks acima de 500 kB persiste.
 - `/tabs/mais/equipe` e o modal não foram verificados visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, incluindo contas próprias/desativadas, convites nos três estados, formulário/token, foco e alvos.
 
+### Mais
+
+- Migrada `MaisPage`: `PageHeader`, `AppCard` e `StatusChip` aplicados à identidade e ao cartão de perfil.
+- Os 2 estilos inline foram eliminados; não havia hex hardcoded e a tela/folha continuam sem cores hex nem estilos inline.
+- As opções de Gestão continuam como `IonItem` com os mesmos `routerLink`, preservando a navegação SPA. Tema, permissões e saída da conta mantêm handlers e valores existentes; o ícone de Auditoria usa ação primária, não âmbar sobre superfície clara.
+- Listas, texto, segmentação do tema e botão de saída receberam estilos escopados e semânticos em `MaisPage.css`.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build` e `npm run test:unit` passaram; suíte com 7 arquivos e 20 testes. Build moderno: 1,785.80 kB JS e 90.37 kB CSS; aviso de chunks acima de 500 kB persiste.
+- `/tabs/mais` não foi verificada visualmente por falta de sessão. Conferir em 390×844 e 1280×800, claro/escuro e fonte 20px, incluindo permissões dos links, segmentação de tema, perfil e saída da conta.
+
 ## Pendências / próxima fase
 
-- Próxima tela da Fase 4 conforme a auditoria: **Mais**; depois Auditoria e rotas de autenticação fora do Login. A auditoria não encontrou uma tela/rota Perfil independente.
+- Próxima tela da Fase 4 conforme a auditoria: **Auditoria**; depois redefinição de senha e callback de autenticação, mantendo Login intocado. A auditoria não encontrou uma tela/rota Perfil independente.
 - As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.

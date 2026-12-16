@@ -1,0 +1,67 @@
+.oc-mais-content {
+  display: grid;
+  max-width: 960px;
+  gap: var(--space-4);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.oc-mais-profile-card {
+  min-height: 104px;
+  align-items: flex-start;
+}
+
+.oc-mais-profile-card .oc-app-card__title {
+  overflow-wrap: anywhere;
+}
+
+.oc-mais-profile-card .oc-app-card__trailing {
+  align-self: flex-start;
+}
+
+.oc-mais-profile-card .oc-app-card__content {
+  width: 100%;
+}
+
+.oc-mais-profile-card strong {
+  color: var(--text);
+}
+
+.oc-mais-list {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.oc-mais-list ion-list-header {
+  --color: var(--text-soft);
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.oc-mais-list ion-item {
+  --background: var(--surface-raised);
+  --border-color: var(--border-subtle);
+  --color: var(--text);
+  --min-height: 64px;
+}
+
+.oc-mais-list ion-item ion-label p {
+  color: var(--text-soft);
+}
+
+.oc-mais-segment {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.oc-mais-signout {
+  min-height: 56px;
+  margin: 0;
+}
+
+.oc-mais-signout::part(native) {
+  min-height: 56px;
+}
