@@ -109,3 +109,27 @@
 .oc-tarefas-delete-button::part(native) {
   min-height: 56px;
 }
+
+ion-segment-button {
+  --padding-start: 4px;
+  --padding-end: 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.oc-tarefas-controls ion-segment-button ion-label {
+  overflow: visible;
+  white-space: normal;
+  text-align: center;
+}
+
+.oc-tarefas-task-card--done .oc-app-card__title {
+  color: var(--text-soft);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.oc-tarefas-edit-button ion-icon {
+  font-size: 22px;
+}

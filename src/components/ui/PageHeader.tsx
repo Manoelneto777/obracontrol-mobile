@@ -20,11 +20,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, actions
           </button>
         ) : null}
         <span aria-hidden="true" className="oc-brand-mark">
-          O
+          <img alt="" className="oc-brand-mark__img" height={24} src="/favicon.png" width={24} />
         </span>
+        <h1 className="oc-page-header__title">{title}</h1>
         {actions ? <div className="oc-page-header__actions">{actions}</div> : null}
       </div>
-      <h1 className="oc-page-header__title">{title}</h1>
       {subtitle ? <p className="oc-page-header__subtitle">{subtitle}</p> : null}
     </div>
   </header>

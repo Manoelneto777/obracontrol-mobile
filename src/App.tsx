@@ -4,9 +4,11 @@ import React, { Suspense, useEffect } from 'react';
 import { Navigate, Route, useLocation, useNavigate } from 'react-router-dom';
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { OfflineBanner } from '@/components/ui';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/auth-context';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { TabsLayout } from '@/layouts/TabsLayout';
 import AuthCallbackPage from '@/pages/AuthCallbackPage';
 import LoginPage from '@/pages/LoginPage';
@@ -54,12 +56,22 @@ const RecoveryRouteWatcher: React.FC = () => {
   return null;
 };
 
+const ConnectionStatus: React.FC = () => {
+  const online = useOnlineStatus();
+  return (
+    <div className="oc-connection-status">
+      <OfflineBanner visible={!online} />
+    </div>
+  );
+};
+
 const App: React.FC = () => (
   <ThemeProvider>
     <AuthProvider>
       <IonApp>
         <IonReactRouter>
           <RecoveryRouteWatcher />
+          <ConnectionStatus />
           <IonRouterOutlet>
             {import.meta.env.DEV && DesignSystemShowcase ? (
               <Route

@@ -478,6 +478,7 @@ const RdoPage: React.FC = () => {
               {reports.map((report) => (
                 <AppCard
                   className="oc-rdo-report-card"
+                  trailingPlacement="top"
                   key={report.id}
                   meta={`${formatDateBr(report.report_date)} · ${report.author_name}`}
                   title={report.project_name || 'Obra'}

@@ -27,7 +27,7 @@ import {
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline } from 'ionicons/icons';
+import { addOutline, chevronForwardOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -321,7 +321,9 @@ const EpisPage: React.FC = () => {
                   <span>
                     EPIs ativos entregues: <strong>{emp.epis_count ?? 0}</strong>
                   </span>
-                  <span className="oc-epis-card-hint">Tocar para entregar / ver histórico</span>
+                  <span className="oc-epis-card-hint">
+                    Entregar / ver histórico <IonIcon aria-hidden="true" icon={chevronForwardOutline} />
+                  </span>
                 </div>
               </AppCard>
             ))}

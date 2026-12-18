@@ -20,7 +20,7 @@
   gap: var(--space-2);
   overflow-x: auto;
   padding: var(--space-4) var(--space-4) var(--space-2);
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .oc-epis-summary .oc-status-chip {
@@ -160,4 +160,15 @@
     max-width: 960px;
     margin-inline: auto;
   }
+}
+
+.oc-epis-summary::-webkit-scrollbar {
+  display: none;
+}
+
+.oc-epis-card-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
 }

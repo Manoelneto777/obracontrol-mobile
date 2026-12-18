@@ -10,11 +10,14 @@
 
 .oc-rdo-filter-fields {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .oc-rdo-filter {
   min-height: 56px;
+  --border-radius: var(--radius-field);
+  font-size: 14px;
 }
 
 .oc-rdo-content {
@@ -52,7 +55,6 @@
 
 .oc-rdo-report-card .oc-app-card__trailing {
   align-self: flex-start;
-  padding-top: 2px;
 }
 
 .oc-rdo-report-card .oc-app-card__content {

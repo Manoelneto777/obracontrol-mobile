@@ -18,7 +18,9 @@
 }
 
 .oc-obras-summary-card {
-  min-height: 112px;
+  min-height: 96px;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -52,7 +54,7 @@
   overflow-x: auto;
   margin: 0 auto;
   padding: 0 var(--space-4) var(--space-3);
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .oc-obras-filter-chip {
@@ -81,7 +83,7 @@
 }
 
 .oc-obras-project-card {
-  min-height: 160px;
+  min-height: 0;
   align-items: flex-start;
 }
 
@@ -109,10 +111,14 @@
   color: var(--text);
 }
 
+.oc-obras-filters::-webkit-scrollbar {
+  display: none;
+}
+
 .oc-obras-project-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 10px;
+  margin-top: var(--space-1);
 }
 
 .oc-obras-edit-button {

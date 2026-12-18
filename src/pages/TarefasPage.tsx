@@ -214,7 +214,7 @@ const TarefasPage: React.FC = () => {
         <div className="oc-tarefas-controls">
           <IonSegment value={activeSegment} onIonChange={(e) => setActiveSegment(e.detail.value as TaskStatus)}>
             <IonSegmentButton value="todo">
-              <IonLabel>A Fazer ({counts.todo})</IonLabel>
+              <IonLabel>A fazer ({counts.todo})</IonLabel>
             </IonSegmentButton>
             <IonSegmentButton value="doing">
               <IonLabel>Andamento ({counts.doing})</IonLabel>
@@ -258,11 +258,17 @@ const TarefasPage: React.FC = () => {
               const overdue = isOverdue(task, today);
               return (
                 <AppCard
-                  className="oc-tarefas-task-card"
+                  className={`oc-tarefas-task-card${task.status === 'done' ? ' oc-tarefas-task-card--done' : ''}`}
                   key={task.id}
                   meta={`${task.project_name} · ${memberName(task.assignee_id)}`}
                   title={task.title}
-                  trailing={overdue ? <StatusChip label="Atrasada" status="danger" /> : undefined}
+                  trailing={
+                    task.status === 'done' ? (
+                      <StatusChip label="Concluída" status="success" />
+                    ) : overdue ? (
+                      <StatusChip label="Atrasada" status="danger" />
+                    ) : undefined
+                  }
                 >
                   <div className="oc-tarefas-due-date">
                     Prazo: <strong>{formatDueDate(task.due_date)}</strong>
@@ -277,7 +283,7 @@ const TarefasPage: React.FC = () => {
                           fill="outline"
                           onClick={() => void handleMoveStatus(task, 'todo')}
                         >
-                          A Fazer
+                          {task.status === 'done' ? 'Reabrir' : 'Voltar p/ A fazer'}
                         </IonButton>
                       )}
                       {task.status !== 'doing' && (
@@ -285,10 +291,9 @@ const TarefasPage: React.FC = () => {
                           className="oc-tarefas-move-button"
                           size="small"
                           fill="outline"
-                          color="warning"
                           onClick={() => void handleMoveStatus(task, 'doing')}
                         >
-                          Andamento
+                          {task.status === 'done' ? 'Retomar' : 'Iniciar'}
                         </IonButton>
                       )}
                       {task.status !== 'done' && (

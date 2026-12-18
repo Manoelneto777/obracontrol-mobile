@@ -1,4 +1,5 @@
-import React, { type MouseEventHandler, type ReactNode } from 'react';
+import { useIonRouter } from '@ionic/react';
+import React, { type MouseEvent, type MouseEventHandler, type ReactNode } from 'react';
 
 interface AppCardBaseProps {
   title?: string;
@@ -7,6 +8,8 @@ interface AppCardBaseProps {
   trailing?: ReactNode;
   children?: ReactNode;
   className?: string;
+  /** 'top' coloca o trailing (ex.: chip de status) acima do título, liberando largura para o texto. */
+  trailingPlacement?: 'side' | 'top';
 }
 
 export type AppCardProps = AppCardBaseProps &
@@ -22,20 +25,35 @@ const AppCardContent: React.FC<AppCardBaseProps> = ({ title, meta, leading, trai
     <div className="oc-app-card__body">
       {title ? <div className="oc-app-card__title">{title}</div> : null}
       {meta ? <div className="oc-app-card__meta">{meta}</div> : null}
-      {children ? <div className="oc-app-card__content">{children}</div> : null}
     </div>
     {trailing ? <div className="oc-app-card__trailing">{trailing}</div> : null}
+    {children ? <div className="oc-app-card__content">{children}</div> : null}
   </>
 );
 
 export const AppCard: React.FC<AppCardProps> = (props) => {
-  const { className = '', href, onClick } = props;
+  const { className = '', href, onClick, trailingPlacement = 'side' } = props;
+  const router = useIonRouter();
   const interactive = Boolean(href || onClick);
-  const classes = ['oc-app-card', interactive ? 'oc-app-card--interactive' : '', className].filter(Boolean).join(' ');
+  const classes = [
+    'oc-app-card',
+    interactive ? 'oc-app-card--interactive' : '',
+    trailingPlacement === 'top' ? 'oc-app-card--trailing-top' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   if (href) {
+    // Rotas internas navegam pelo roteador do Ionic, sem recarregar a página.
+    const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+      if (!href.startsWith('/') || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      router.push(href);
+    };
+
     return (
-      <a className={classes} href={href}>
+      <a className={classes} href={href} onClick={handleLinkClick}>
         <AppCardContent {...props} />
       </a>
     );
