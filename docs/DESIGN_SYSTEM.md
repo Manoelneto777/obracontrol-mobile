@@ -46,6 +46,18 @@ Razões calculadas pelo script `scripts/check-contrast.mjs` com os tokens atuais
 
 O script também valida a cor de contraste de cada uma das nove cores Ionic, para os dois temas; todas atendem a 4,5:1.
 
+| Cor Ionic (texto de contraste/fundo) | Claro | Escuro |
+|---|---:|---:|
+| `primary` | 8,57:1 | 5,44:1 |
+| `secondary` | 18,46:1 | 9,09:1 |
+| `tertiary` | 12,09:1 | 7,23:1 |
+| `success` | 5,34:1 | 10,45:1 |
+| `warning` | 12,02:1 | 12,02:1 |
+| `danger` | 5,71:1 | 7,45:1 |
+| `medium` | 6,68:1 | 9,09:1 |
+| `light` | 17,22:1 | 16,40:1 |
+| `dark` | 18,46:1 | 16,40:1 |
+
 ## Componentes e estilos
 
 - Classes próprias usam o prefixo `oc-`.
