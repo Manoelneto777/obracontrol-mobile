@@ -160,7 +160,29 @@
 - Inspeção visual autenticada permanece pendente nas rotas protegidas; o ambiente redireciona para Login sem sessão. Não foi feita validação real do fluxo de recuperação/callback sem URL válida.
 - Conferência manual consolidada: rotas de Obras, Tarefas, EPIs, RDO, Financeiro, Equipe, Mais e Auditoria; `/reset-password` com link válido/inválido; `/auth/callback` com sucesso/recuperação/falha. Em cada tela, conferir 390×844 e 1280×800, tema claro/escuro e `html { font-size: 20px }`; validar safe area, scroll, foco/alvos, estados, modais/FABs/refresher e navegação.
 
-## Pendências / próxima fase
+## Fase 5 — Concluída
 
-- Próxima etapa solicitada pelo plano: **Fase 5 — limpeza e fechamento**. Não iniciada nesta execução.
-- As 4 vulnerabilidades notificadas durante a instalação das fontes permanecem fora do escopo de design e não foram corrigidas.
+### Limpeza e relatório final
+
+- Removidos `src/pages/Tab1.tsx`, `Tab1.css`, `Tab2.tsx`, `Tab2.css`, `Tab3.tsx`, `Tab3.css`, `src/components/ExploreContainer.tsx` e `ExploreContainer.css`.
+- A exclusão foi confirmada por grep: nenhuma referência externa a `Tab1`, `Tab2`, `Tab3` ou `ExploreContainer` permanece em `src`; os únicos usos eram os imports internos dos próprios arquivos legado.
+- O grep final encontrou 14 ocorrências de `style={{` em `src`: 13 em `LoginPage.tsx`, fora do escopo, e 1 em `ProtectedRoute.tsx`, usada para centralizar o estado de carregamento e não vinculada a uma tela migrada.
+- O grep final encontrou 106 valores hardcoded de cor em 4 arquivos: `theme/tokens.css` (24), `theme/variables.css` (72), `components/ui/styles.css` (8) e `DesignSystemShowcase.css` (2). Os valores de tokens/paleta Ionic são a fonte do tema; os valores em `components/ui/styles.css` são branco/rgba sobre superfícies de marca do PageHeader; os dois valores do showcase são branco sobre o botão de alternância no hero.
+- Nenhum estilo inline ou cor hardcoded permanece nas páginas/folhas migradas da Fase 4.
+- `docs/DESIGN_SYSTEM.md` já estava modificado antes desta fase e foi preservado fora do commit da Fase 5.
+
+### Validação da Fase 5
+
+- `node scripts/check-contrast.mjs`: passou; todas as combinações claras/escuras atenderam aos mínimos definidos.
+- `npm run lint`: passou; ESLint, typecheck E2E e Prettier.
+- `npx tsc --noEmit`: passou.
+- `npm run build`: passou; 316 módulos transformados. Build moderno: JS 1,786.61 kB e CSS 93.22 kB.
+- Comparação com o baseline da auditoria: JS +6.17 kB e CSS +34.73 kB. O aumento de CSS corresponde aos tokens, componentes base e folhas das telas migradas; o JS é maior porque os componentes base passaram a ser usados em produção.
+- O aviso de chunks acima de 500 kB permanece.
+- A remoção dos arquivos legado não alterou o bundle final, pois eles não eram importados por rotas ou módulos alcançáveis.
+
+### Fechamento
+
+- Login continua intocado; a variante escura do Login foi somente proposta, não implementada.
+- Não foi possível validar visualmente as rotas autenticadas ou os fluxos de recuperação/callback sem sessão/URL válida. Conferir em 390×844 e 1280×800, claro/escuro e `html { font-size: 20px }`, incluindo safe area, scroll, foco/alvos, estados, modais/FABs/refresher e redirecionamentos.
+- Próxima fase: nenhuma; o plano termina na Fase 5.
