@@ -27,7 +27,7 @@ import {
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline, chevronForwardOutline } from 'ionicons/icons';
+import { addOutline, chevronForwardOutline, documentTextOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -40,6 +40,7 @@ import {
   type StatusChipType,
 } from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
+import { ASO_LABELS, EPI_STATUS_LABELS } from '@/lib/employees';
 import { todayInSaoPaulo } from '@/lib/task-planning';
 import {
   getEmployeeEpis,
@@ -49,6 +50,7 @@ import {
   saveFieldEmployee,
   updateEpiStatus,
 } from '@/services/employees';
+import { exportEpiSheetPdf } from '@/services/pdf-export';
 import { getProjects } from '@/services/projects';
 import type {
   EmployeeAsoStatus,
@@ -71,12 +73,6 @@ const QUICK_EPIS = [
   'Cinto paraquedista',
 ];
 
-const EPI_STATUS_LABELS: Record<EpiStatus, string> = {
-  entregue: 'Entregue',
-  devolvido: 'Devolvido',
-  danificado_substituido: 'Substituído',
-};
-
 const ASO_STATUS_TYPES: Record<EmployeeAsoStatus, StatusChipType> = {
   em_dia: 'success',
   pendente: 'warning',
@@ -89,14 +85,8 @@ const EPI_STATUS_TYPES: Record<EpiStatus, StatusChipType> = {
   danificado_substituido: 'warning',
 };
 
-const ASO_LABELS: Record<EmployeeAsoStatus, string> = {
-  em_dia: 'ASO em dia',
-  pendente: 'ASO pendente',
-  vencido: 'ASO vencido',
-};
-
 const EpisPage: React.FC = () => {
-  const { isManagerOrAdmin } = useAuth();
+  const { isManagerOrAdmin, companyName } = useAuth();
   const [employees, setEmployees] = useState<FieldEmployeeWithDetails[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [summary, setSummary] = useState<SafetySummary | null>(null);
@@ -108,6 +98,7 @@ const EpisPage: React.FC = () => {
   const [selectedEmp, setSelectedEmp] = useState<FieldEmployeeWithDetails | null>(null);
   const [empEpis, setEmpEpis] = useState<EmployeeEpi[]>([]);
   const [loadingEpis, setLoadingEpis] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [epiName, setEpiName] = useState('');
   const [caNumber, setCaNumber] = useState('');
@@ -219,6 +210,20 @@ const EpisPage: React.FC = () => {
     const updated = await getEmployeeEpis(selectedEmp.id);
     setEmpEpis(updated);
     await loadData();
+  };
+
+  const handleExportEpiSheet = async () => {
+    if (!selectedEmp || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      const result = await exportEpiSheetPdf({ employee: selectedEmp, epis: empEpis, companyName });
+      if (result === 'downloaded') setToastMsg('Ficha de EPI baixada em PDF.');
+    } catch (err) {
+      console.error('[EPI PDF]:', err);
+      setToastMsg('Não foi possível gerar a ficha de EPI em PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const handleCreateEmployee = async (e: React.FormEvent) => {
@@ -436,7 +441,25 @@ const EpisPage: React.FC = () => {
                 </AppCard>
               )}
 
-              <h2 className="oc-epis-history-title">Histórico de EPIs</h2>
+              <div className="oc-epis-history-header">
+                <h2 className="oc-epis-history-title">Histórico de EPIs</h2>
+                <IonButton
+                  className="oc-epis-export-button"
+                  fill="outline"
+                  size="small"
+                  disabled={loadingEpis || exportingPdf}
+                  onClick={() => void handleExportEpiSheet()}
+                >
+                  {exportingPdf ? (
+                    <IonSpinner name="crescent" />
+                  ) : (
+                    <>
+                      <IonIcon icon={documentTextOutline} slot="start" />
+                      Ficha em PDF
+                    </>
+                  )}
+                </IonButton>
+              </div>
               {loadingEpis ? (
                 <SkeletonList count={3} variant="row" />
               ) : empEpis.length === 0 ? (

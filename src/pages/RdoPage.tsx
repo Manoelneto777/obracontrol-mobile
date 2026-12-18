@@ -30,6 +30,7 @@ import {
   closeCircleOutline,
   cloudOutline,
   createOutline,
+  documentTextOutline,
   imagesOutline,
   peopleOutline,
   trashOutline,
@@ -46,8 +47,9 @@ import {
   type StatusChipType,
 } from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
-import { validateRdoPhotoFile } from '@/lib/rdo';
+import { CONDITION_LABELS, validateRdoPhotoFile, WEATHER_LABELS } from '@/lib/rdo';
 import { todayInSaoPaulo } from '@/lib/task-planning';
+import { exportRdoPdf } from '@/services/pdf-export';
 import { getProjects } from '@/services/projects';
 import {
   deleteDailyReport,
@@ -62,19 +64,6 @@ import {
 import type { DailyWorkReportWithDetails, Project, SiteCondition, WeatherCondition } from '@/types/database';
 
 import './RdoPage.css';
-
-const WEATHER_LABELS: Record<WeatherCondition, string> = {
-  ensolarado: 'Ensolarado',
-  nublado: 'Nublado',
-  chuvoso: 'Chuvoso',
-  impraticavel: 'Impraticável',
-};
-
-const CONDITION_LABELS: Record<SiteCondition, string> = {
-  praticavel: 'Praticável',
-  impraticavel_parcial: 'Parcialmente impraticável',
-  impraticavel_total: 'Totalmente impraticável',
-};
 
 const CONDITION_STATUS_TYPES: Record<SiteCondition, StatusChipType> = {
   praticavel: 'success',
@@ -98,7 +87,7 @@ function formatDateBr(isoDate: string): string {
 }
 
 const RdoPage: React.FC = () => {
-  const { isManagerOrAdmin } = useAuth();
+  const { isManagerOrAdmin, companyName } = useAuth();
   const [reports, setReports] = useState<DailyWorkReportWithDetails[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectFilter, setProjectFilter] = useState<string>('all');
@@ -112,6 +101,7 @@ const RdoPage: React.FC = () => {
   const [photosMessage, setPhotosMessage] = useState<string | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<RdoPhoto | null>(null);
   const [uploadingDirectPhotos, setUploadingDirectPhotos] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingReport, setEditingReport] = useState<DailyWorkReportWithDetails | null>(null);
@@ -414,6 +404,35 @@ const RdoPage: React.FC = () => {
     setToast({ message: 'Foto removida.', color: 'success' });
   };
 
+  const handleExportPdf = async () => {
+    if (!selectedReport || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      const { result, skippedPhotos } = await exportRdoPdf({
+        report: selectedReport,
+        companyName,
+        photos: reportPhotos,
+      });
+      if (result === 'cancelled') return;
+      if (skippedPhotos > 0) {
+        setToast({
+          message: `PDF gerado. ${skippedPhotos} foto(s) não puderam ser incluídas.`,
+          color: 'warning',
+        });
+      } else {
+        setToast({
+          message: result === 'downloaded' ? 'PDF do RDO baixado.' : 'PDF do RDO gerado.',
+          color: 'success',
+        });
+      }
+    } catch (err) {
+      console.error('[RDO PDF]:', err);
+      setToast({ message: 'Não foi possível gerar o PDF do RDO. Tente novamente.', color: 'danger' });
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const activeReportIdForPhotos = editingReport?.id ?? selectedReport?.id ?? null;
 
   return (
@@ -690,30 +709,47 @@ const RdoPage: React.FC = () => {
                 )}
               </div>
 
-              {isManagerOrAdmin && (
-                <div className="oc-rdo-detail-actions">
-                  <IonButton
-                    className="oc-rdo-action-button"
-                    expand="block"
-                    fill="outline"
-                    onClick={() => openEditModal(selectedReport)}
-                  >
-                    <IonIcon icon={createOutline} slot="start" />
-                    Editar RDO
-                  </IonButton>
-                  <IonButton
-                    className="oc-rdo-action-button"
-                    expand="block"
-                    color="danger"
-                    fill="outline"
-                    disabled={saving}
-                    onClick={() => setConfirmDeleteReportId(selectedReport.id)}
-                  >
-                    <IonIcon icon={trashOutline} slot="start" />
-                    Excluir RDO
-                  </IonButton>
-                </div>
-              )}
+              <div className="oc-rdo-detail-actions">
+                <IonButton
+                  className="oc-cta oc-rdo-action-button"
+                  expand="block"
+                  disabled={exportingPdf || loadingPhotos || uploadingDirectPhotos}
+                  onClick={() => void handleExportPdf()}
+                >
+                  {exportingPdf ? (
+                    <IonSpinner name="crescent" />
+                  ) : (
+                    <>
+                      <IonIcon icon={documentTextOutline} slot="start" />
+                      Exportar PDF
+                    </>
+                  )}
+                </IonButton>
+                {isManagerOrAdmin && (
+                  <>
+                    <IonButton
+                      className="oc-rdo-action-button"
+                      expand="block"
+                      fill="outline"
+                      onClick={() => openEditModal(selectedReport)}
+                    >
+                      <IonIcon icon={createOutline} slot="start" />
+                      Editar RDO
+                    </IonButton>
+                    <IonButton
+                      className="oc-rdo-action-button"
+                      expand="block"
+                      color="danger"
+                      fill="outline"
+                      disabled={saving}
+                      onClick={() => setConfirmDeleteReportId(selectedReport.id)}
+                    >
+                      <IonIcon icon={trashOutline} slot="start" />
+                      Excluir RDO
+                    </IonButton>
+                  </>
+                )}
+              </div>
             </IonContent>
           )}
         </IonModal>

@@ -131,8 +131,21 @@
   margin-top: var(--space-3);
 }
 
-.oc-epis-history-title {
+.oc-epis-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin: var(--space-3) 0;
+}
+
+.oc-epis-export-button {
+  flex-shrink: 0;
+  min-height: 40px;
+}
+
+.oc-epis-history-title {
+  margin: 0;
   color: var(--text);
   font-family: var(--font-display);
   font-size: 18px;
@@ -154,8 +167,8 @@
 
 @media (min-width: 900px) {
   .oc-epis-quick-card,
-  .oc-epis-history-title,
-  .oc-epis-history-title + *,
+  .oc-epis-history-header,
+  .oc-epis-history-header + *,
   .oc-epis-employee-role {
     max-width: 960px;
     margin-inline: auto;

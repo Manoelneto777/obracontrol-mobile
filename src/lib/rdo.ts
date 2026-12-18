@@ -4,6 +4,19 @@ import type { SiteCondition, WeatherCondition } from '@/types/database';
 const VALID_WEATHERS: WeatherCondition[] = ['ensolarado', 'nublado', 'chuvoso', 'impraticavel'];
 const VALID_CONDITIONS: SiteCondition[] = ['praticavel', 'impraticavel_parcial', 'impraticavel_total'];
 
+export const WEATHER_LABELS: Record<WeatherCondition, string> = {
+  ensolarado: 'Ensolarado',
+  nublado: 'Nublado',
+  chuvoso: 'Chuvoso',
+  impraticavel: 'Impraticável',
+};
+
+export const CONDITION_LABELS: Record<SiteCondition, string> = {
+  praticavel: 'Praticável',
+  impraticavel_parcial: 'Parcialmente impraticável',
+  impraticavel_total: 'Totalmente impraticável',
+};
+
 export const RDO_PHOTOS_BUCKET = 'rdo-photos';
 export const MAX_RDO_RAW_PHOTO_BYTES = 20 * 1024 * 1024;
 export const MAX_RDO_UPLOAD_PHOTO_BYTES = 5 * 1024 * 1024;

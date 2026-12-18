@@ -1,6 +1,25 @@
 import { isUuid, textField } from '@/lib/validation';
 import type { EmployeeAsoStatus, EmployeeContractType, EpiStatus } from '@/types/database';
 
+export const EPI_STATUS_LABELS: Record<EpiStatus, string> = {
+  entregue: 'Entregue',
+  devolvido: 'Devolvido',
+  danificado_substituido: 'Substituído',
+};
+
+export const ASO_LABELS: Record<EmployeeAsoStatus, string> = {
+  em_dia: 'ASO em dia',
+  pendente: 'ASO pendente',
+  vencido: 'ASO vencido',
+};
+
+export const CONTRACT_LABELS: Record<EmployeeContractType, string> = {
+  clt: 'CLT',
+  pj: 'PJ',
+  diarista: 'Diarista',
+  terceirizado: 'Terceirizado',
+};
+
 function parseOptionalDate(rawDate: string, fieldName: string): string | null {
   if (!rawDate) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate) || rawDate < '1900-01-01' || rawDate > '9999-12-31') {
