@@ -1,5 +1,6 @@
 import { actionError, getTenantContext, requireProjectManager } from '@/lib/auth';
-import { parseEmployeeEpi, parseFieldEmployee } from '@/lib/employees';
+import { hasAsoAlert, nrAlerts, parseEmployeeEpi, parseFieldEmployee } from '@/lib/employees';
+import { todayInSaoPaulo } from '@/lib/task-planning';
 import { isUuid } from '@/lib/validation';
 import type { EmployeeEpi, EpiStatus, FieldEmployeeWithDetails, SafetySummary } from '@/types/database';
 
@@ -74,26 +75,10 @@ export async function getSafetySummary(): Promise<SafetySummary> {
   const employees = employeesRes.data ?? [];
   const epis = episRes.data ?? [];
 
-  const thirtyDaysAhead = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-  let asoAlerts = 0;
-  let nrAlerts = 0;
-
-  for (const emp of employees) {
-    if (!emp.is_active) continue;
-
-    if (emp.aso_status === 'vencido' || emp.aso_status === 'pendente') {
-      asoAlerts++;
-    } else if (emp.aso_due_date && emp.aso_due_date <= thirtyDaysAhead) {
-      asoAlerts++;
-    }
-
-    const nrs = [emp.nr35_due_date, emp.nr10_due_date, emp.nr18_due_date].filter(Boolean) as string[];
-    const hasExpiringNr = nrs.some((due) => due <= thirtyDaysAhead);
-    if (hasExpiringNr) {
-      nrAlerts++;
-    }
-  }
+  const today = todayInSaoPaulo();
+  const activeEmployees = employees.filter((emp) => emp.is_active);
+  const asoAlerts = activeEmployees.filter((emp) => hasAsoAlert(emp, today)).length;
+  const nrAlertsCount = activeEmployees.filter((emp) => nrAlerts(emp, today).length > 0).length;
 
   const deliveredEpisCount = epis.filter((e) => e.status === 'entregue' && e.signature_received).length;
 
@@ -102,7 +87,7 @@ export async function getSafetySummary(): Promise<SafetySummary> {
     active_employees: employees.filter((e) => e.is_active).length,
     total_epis_delivered: deliveredEpisCount,
     aso_alerts_count: asoAlerts,
-    nr_alerts_count: nrAlerts,
+    nr_alerts_count: nrAlertsCount,
   };
 }
 

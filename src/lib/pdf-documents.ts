@@ -1,7 +1,8 @@
 import type { Content, ContentTable, CustomTableLayout, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 
-import { ASO_LABELS, CONTRACT_LABELS, EPI_STATUS_LABELS } from '@/lib/employees';
+import { ASO_LABELS, CONTRACT_LABELS, effectiveAsoStatus, EPI_STATUS_LABELS } from '@/lib/employees';
 import { CONDITION_LABELS, WEATHER_LABELS } from '@/lib/rdo';
+import { todayInSaoPaulo } from '@/lib/task-planning';
 import type {
   DailyWorkReportWithDetails,
   EmployeeEpi,
@@ -416,7 +417,7 @@ function sortEpisByDelivery(epis: EmployeeEpi[]): EmployeeEpi[] {
   return [...epis].sort((a, b) => a.delivered_at.localeCompare(b.delivered_at) || a.epi_name.localeCompare(b.epi_name));
 }
 
-function employeeDataTable(employee: FieldEmployeeWithDetails): ContentTable {
+function employeeDataTable(employee: FieldEmployeeWithDetails, today: string): ContentTable {
   const cell = (label: string, value: string): TableCell => ({
     stack: [
       { text: label, fontSize: 8, color: COLORS.muted },
@@ -424,9 +425,11 @@ function employeeDataTable(employee: FieldEmployeeWithDetails): ContentTable {
     ],
   });
 
+  const asoLabel = ASO_LABELS[effectiveAsoStatus(employee, today)];
+  const asoVerb = effectiveAsoStatus(employee, today) === 'vencido' ? 'venceu' : 'vence';
   const asoText = employee.aso_due_date
-    ? `${ASO_LABELS[employee.aso_status]} · vence ${formatIsoDateBr(employee.aso_due_date)}`
-    : ASO_LABELS[employee.aso_status];
+    ? `${asoLabel} · ${asoVerb} ${formatIsoDateBr(employee.aso_due_date)}`
+    : asoLabel;
 
   return {
     table: {
@@ -510,7 +513,7 @@ export function buildEpiSheetDocDefinition({
       ],
     }),
     sectionTitle('Dados do Funcionário'),
-    employeeDataTable(employee),
+    employeeDataTable(employee, todayInSaoPaulo(generatedAt)),
     sectionTitle(`Histórico de EPIs (${epis.length})`),
     {
       text: `Em posse: ${inUse} · Assinaturas pendentes: ${pendingSignatures}`,

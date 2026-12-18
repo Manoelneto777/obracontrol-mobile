@@ -1,5 +1,5 @@
 import { isUuid, textField } from '@/lib/validation';
-import type { EmployeeAsoStatus, EmployeeContractType, EpiStatus } from '@/types/database';
+import type { EmployeeAsoStatus, EmployeeContractType, EpiStatus, FieldEmployee } from '@/types/database';
 
 export const EPI_STATUS_LABELS: Record<EpiStatus, string> = {
   entregue: 'Entregue',
@@ -19,6 +19,90 @@ export const CONTRACT_LABELS: Record<EmployeeContractType, string> = {
   diarista: 'Diarista',
   terceirizado: 'Terceirizado',
 };
+
+// ---------------------------------------------------------------------------
+// Vencimentos de ASO e treinamentos NR
+// ---------------------------------------------------------------------------
+
+/** Antecedência (em dias) com que um vencimento passa a gerar alerta. */
+export const EXPIRING_WINDOW_DAYS = 30;
+
+export type DueDateState = 'missing' | 'ok' | 'expiring' | 'expired';
+
+export type NrDueDateField = 'nr35_due_date' | 'nr10_due_date' | 'nr18_due_date';
+
+export const NR_TRAININGS: { field: NrDueDateField; label: string }[] = [
+  { field: 'nr35_due_date', label: 'NR-35 (Altura)' },
+  { field: 'nr10_due_date', label: 'NR-10 (Elétrica)' },
+  { field: 'nr18_due_date', label: 'NR-18 (Construção)' },
+];
+
+function isoToUtcMs(isoDate: string): number {
+  return Date.parse(`${isoDate.slice(0, 10)}T00:00:00.000Z`);
+}
+
+/** Dias corridos de `today` até `dueDate` (negativo quando já venceu). */
+export function daysUntil(dueDate: string, today: string): number {
+  return Math.round((isoToUtcMs(dueDate) - isoToUtcMs(today)) / 86_400_000);
+}
+
+/** Situação de um vencimento. Vence no próprio dia = ainda válido, mas em alerta. */
+export function dueDateState(
+  dueDate: string | null | undefined,
+  today: string,
+  windowDays: number = EXPIRING_WINDOW_DAYS,
+): DueDateState {
+  if (!dueDate) return 'missing';
+  const days = daysUntil(dueDate, today);
+  if (days < 0) return 'expired';
+  if (days <= windowDays) return 'expiring';
+  return 'ok';
+}
+
+/** Texto curto para um vencimento: "Vencido há 3 dias", "Vence hoje", "Vence em 12 dias". */
+export function describeDueDate(dueDate: string | null | undefined, today: string): string {
+  if (!dueDate) return 'Não informado';
+  const days = daysUntil(dueDate, today);
+  if (days < 0) return days === -1 ? 'Vencido há 1 dia' : `Vencido há ${-days} dias`;
+  if (days === 0) return 'Vence hoje';
+  if (days === 1) return 'Vence amanhã';
+  return days <= EXPIRING_WINDOW_DAYS ? `Vence em ${days} dias` : 'Em dia';
+}
+
+/**
+ * Situação efetiva do ASO: um ASO marcado "em dia" cuja data de vencimento
+ * já passou é tratado como vencido, para o alerta não depender de alguém
+ * lembrar de trocar o status manualmente.
+ */
+export function effectiveAsoStatus(
+  employee: Pick<FieldEmployee, 'aso_status' | 'aso_due_date'>,
+  today: string,
+): EmployeeAsoStatus {
+  if (employee.aso_status === 'em_dia' && dueDateState(employee.aso_due_date, today) === 'expired') {
+    return 'vencido';
+  }
+  return employee.aso_status;
+}
+
+export function hasAsoAlert(employee: Pick<FieldEmployee, 'aso_status' | 'aso_due_date'>, today: string): boolean {
+  if (effectiveAsoStatus(employee, today) !== 'em_dia') return true;
+  return dueDateState(employee.aso_due_date, today) === 'expiring';
+}
+
+export function nrAlerts(
+  employee: Pick<FieldEmployee, NrDueDateField>,
+  today: string,
+): { label: string; dueDate: string; state: 'expiring' | 'expired' }[] {
+  return NR_TRAININGS.flatMap(({ field, label }) => {
+    const dueDate = employee[field];
+    const state = dueDateState(dueDate, today);
+    return dueDate && (state === 'expiring' || state === 'expired') ? [{ label, dueDate, state }] : [];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Validação dos formulários
+// ---------------------------------------------------------------------------
 
 function parseOptionalDate(rawDate: string, fieldName: string): string | null {
   if (!rawDate) return null;

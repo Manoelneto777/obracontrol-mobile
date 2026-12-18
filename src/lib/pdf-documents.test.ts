@@ -180,6 +180,15 @@ describe('buildEpiSheetDocDefinition', () => {
     expect(text.indexOf('Botina de segurança')).toBeLessThan(text.indexOf('Luva de proteção'));
   });
 
+  test('ASO marcado em dia mas com data passada sai como vencido', () => {
+    const doc = buildEpiSheetDocDefinition({
+      employee: { ...employee, aso_due_date: '2026-11-30' },
+      epis: [],
+      generatedAt: new Date('2026-12-18T15:00:00Z'),
+    });
+    expect(collectText(doc.content)).toContain('ASO vencido · venceu 30/11/2026');
+  });
+
   test('mostra mensagem quando não há EPIs', () => {
     const text = collectText(buildEpiSheetDocDefinition({ employee, epis: [] }).content);
     expect(text).toContain('Nenhum EPI registrado para este funcionário');

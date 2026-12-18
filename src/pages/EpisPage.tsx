@@ -27,9 +27,11 @@ import {
   IonToolbar,
   type RefresherEventDetail,
 } from '@ionic/react';
-import { addOutline, chevronForwardOutline, documentTextOutline } from 'ionicons/icons';
+import { addOutline, chevronForwardOutline, createOutline, documentTextOutline } from 'ionicons/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
+import { EmployeeComplianceCard } from '@/components/employees/EmployeeComplianceCard';
+import { EmployeeFormModal } from '@/components/employees/EmployeeFormModal';
 import {
   AppCard,
   EmptyState,
@@ -40,21 +42,19 @@ import {
   type StatusChipType,
 } from '@/components/ui';
 import { useAuth } from '@/contexts/auth-context';
-import { ASO_LABELS, EPI_STATUS_LABELS } from '@/lib/employees';
+import { ASO_LABELS, effectiveAsoStatus, EPI_STATUS_LABELS, nrAlerts } from '@/lib/employees';
 import { todayInSaoPaulo } from '@/lib/task-planning';
 import {
   getEmployeeEpis,
   getFieldEmployees,
   getSafetySummary,
   saveEmployeeEpi,
-  saveFieldEmployee,
   updateEpiStatus,
 } from '@/services/employees';
 import { exportEpiSheetPdf } from '@/services/pdf-export';
 import { getProjects } from '@/services/projects';
 import type {
   EmployeeAsoStatus,
-  EmployeeContractType,
   EmployeeEpi,
   EpiStatus,
   FieldEmployeeWithDetails,
@@ -107,16 +107,13 @@ const EpisPage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [savingEpi, setSavingEpi] = useState(false);
 
-  const [newEmpOpen, setNewEmpOpen] = useState(false);
-  const [empName, setEmpName] = useState('');
-  const [empRole, setEmpRole] = useState('');
-  const [empContract, setEmpContract] = useState<EmployeeContractType>('clt');
-  const [empProjectId, setEmpProjectId] = useState('');
-  const [savingEmp, setSavingEmp] = useState(false);
+  const [empFormOpen, setEmpFormOpen] = useState(false);
+  const [editingEmp, setEditingEmp] = useState<FieldEmployeeWithDetails | null>(null);
+  const [empFormKey, setEmpFormKey] = useState(0);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (): Promise<FieldEmployeeWithDetails[] | null> => {
     try {
       setError(null);
       const [empList, safety, projectList] = await Promise.all([
@@ -127,8 +124,10 @@ const EpisPage: React.FC = () => {
       setEmployees(empList);
       setSummary(safety);
       setProjects(projectList);
+      return empList;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar funcionários e EPIs.');
+      return null;
     } finally {
       setLoading(false);
     }
@@ -226,33 +225,30 @@ const EpisPage: React.FC = () => {
     }
   };
 
-  const handleCreateEmployee = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingEmp(true);
-    try {
-      const form = new FormData();
-      form.set('full_name', empName);
-      form.set('role_title', empRole);
-      form.set('contract_type', empContract);
-      if (empProjectId) form.set('current_project_id', empProjectId);
-      form.set('aso_status', 'em_dia');
-      form.set('is_active', 'true');
+  const openEmployeeForm = (emp: FieldEmployeeWithDetails | null) => {
+    setEditingEmp(emp);
+    setEmpFormKey((key) => key + 1);
+    setEmpFormOpen(true);
+  };
 
-      const res = await saveFieldEmployee(null, form);
-      if (!res.success) {
-        setToastMsg(res.error ?? 'Erro ao cadastrar funcionário.');
-        return;
-      }
+  const closeEmployeeForm = () => {
+    setEmpFormOpen(false);
+    setEditingEmp(null);
+  };
 
-      setNewEmpOpen(false);
-      setEmpName('');
-      setEmpRole('');
-      setToastMsg('Funcionário cadastrado!');
-      await loadData();
-    } finally {
-      setSavingEmp(false);
+  const handleEmployeeSaved = async (message: string) => {
+    const editedId = editingEmp?.id ?? null;
+    closeEmployeeForm();
+    setToastMsg(message);
+    const list = await loadData();
+    if (editedId && selectedEmp?.id === editedId && list) {
+      const fresh = list.find((emp) => emp.id === editedId);
+      // Funcionário desativado some do filtro "Ativos": fecha o modal em vez de mostrar dados antigos.
+      setSelectedEmp(fresh ?? null);
     }
   };
+
+  const today = todayInSaoPaulo();
 
   return (
     <IonPage>
@@ -319,13 +315,26 @@ const EpisPage: React.FC = () => {
                 key={emp.id}
                 meta={`${emp.role_title}${emp.project_name ? ` · ${emp.project_name}` : ''}`}
                 title={emp.full_name}
-                trailing={<StatusChip label={ASO_LABELS[emp.aso_status]} status={ASO_STATUS_TYPES[emp.aso_status]} />}
+                trailing={
+                  <StatusChip
+                    label={ASO_LABELS[effectiveAsoStatus(emp, today)]}
+                    status={ASO_STATUS_TYPES[effectiveAsoStatus(emp, today)]}
+                  />
+                }
                 onClick={() => void openEmployeeModal(emp)}
               >
                 <div className="oc-epis-employee-meta">
                   <span>
                     EPIs ativos entregues: <strong>{emp.epis_count ?? 0}</strong>
                   </span>
+                  {nrAlerts(emp, today).length > 0 && (
+                    <StatusChip
+                      label={
+                        nrAlerts(emp, today).some((alert) => alert.state === 'expired') ? 'NR vencida' : 'NR vencendo'
+                      }
+                      status={nrAlerts(emp, today).some((alert) => alert.state === 'expired') ? 'danger' : 'warning'}
+                    />
+                  )}
                   <span className="oc-epis-card-hint">
                     Entregar / ver histórico <IonIcon aria-hidden="true" icon={chevronForwardOutline} />
                   </span>
@@ -337,7 +346,7 @@ const EpisPage: React.FC = () => {
 
         {isManagerOrAdmin && (
           <IonFab vertical="bottom" horizontal="end" slot="fixed">
-            <IonFabButton onClick={() => setNewEmpOpen(true)} aria-label="Novo funcionário">
+            <IonFabButton onClick={() => openEmployeeForm(null)} aria-label="Novo funcionário">
               <IonIcon icon={addOutline} />
             </IonFabButton>
           </IonFab>
@@ -349,6 +358,12 @@ const EpisPage: React.FC = () => {
             <IonToolbar>
               <IonTitle>{selectedEmp?.full_name ?? 'Funcionário'}</IonTitle>
               <IonButtons slot="end">
+                {isManagerOrAdmin && selectedEmp && (
+                  <IonButton className="oc-link-btn" onClick={() => openEmployeeForm(selectedEmp)}>
+                    <IonIcon icon={createOutline} slot="start" />
+                    Editar
+                  </IonButton>
+                )}
                 <IonButton className="oc-link-btn" onClick={() => setSelectedEmp(null)}>
                   Fechar
                 </IonButton>
@@ -363,6 +378,8 @@ const EpisPage: React.FC = () => {
                   {selectedEmp.project_name ? ` · ${selectedEmp.project_name}` : ''}
                 </p>
               </IonText>
+
+              <EmployeeComplianceCard employee={selectedEmp} today={today} />
 
               {isManagerOrAdmin && (
                 <AppCard className="oc-epis-quick-card" title="Registrar Entrega Rápida de EPI">
@@ -507,77 +524,15 @@ const EpisPage: React.FC = () => {
           )}
         </IonModal>
 
-        {/* Modal novo funcionário */}
-        <IonModal isOpen={newEmpOpen} onDidDismiss={() => setNewEmpOpen(false)}>
-          <IonHeader>
-            <IonToolbar>
-              <IonTitle>Novo Funcionário</IonTitle>
-              <IonButtons slot="end">
-                <IonButton className="oc-link-btn" onClick={() => setNewEmpOpen(false)}>
-                  Cancelar
-                </IonButton>
-              </IonButtons>
-            </IonToolbar>
-          </IonHeader>
-          <IonContent className="ion-padding">
-            <form onSubmit={handleCreateEmployee}>
-              <IonList className="oc-epis-form-fields">
-                <IonInput
-                  className="oc-field"
-                  fill="outline"
-                  label="Nome completo"
-                  labelPlacement="stacked"
-                  value={empName}
-                  required
-                  onIonInput={(e) => setEmpName(String(e.detail.value ?? ''))}
-                />
-                <IonInput
-                  className="oc-field"
-                  fill="outline"
-                  label="Função / Cargo"
-                  labelPlacement="stacked"
-                  placeholder="Ex: Pedreiro, Armador"
-                  value={empRole}
-                  required
-                  onIonInput={(e) => setEmpRole(String(e.detail.value ?? ''))}
-                />
-                <IonSelect
-                  className="oc-field"
-                  fill="outline"
-                  label="Contratação"
-                  labelPlacement="stacked"
-                  value={empContract}
-                  onIonChange={(e) => setEmpContract(e.detail.value as EmployeeContractType)}
-                >
-                  <IonSelectOption value="clt">CLT</IonSelectOption>
-                  <IonSelectOption value="pj">PJ</IonSelectOption>
-                  <IonSelectOption value="diarista">Diarista</IonSelectOption>
-                  <IonSelectOption value="terceirizado">Terceirizado</IonSelectOption>
-                </IonSelect>
-                <IonSelect
-                  className="oc-field"
-                  fill="outline"
-                  label="Obra atual (opcional)"
-                  labelPlacement="stacked"
-                  value={empProjectId}
-                  onIonChange={(e) => setEmpProjectId(e.detail.value)}
-                >
-                  <IonSelectOption value="">Sem obra vinculada</IonSelectOption>
-                  {projects.map((p) => (
-                    <IonSelectOption key={p.id} value={p.id}>
-                      {p.name}
-                    </IonSelectOption>
-                  ))}
-                </IonSelect>
-              </IonList>
-              <div className="oc-epis-submit-row oc-epis-new-employee-actions">
-                <IonButton className="oc-cta" expand="block" type="submit" disabled={savingEmp}>
-                  {savingEmp ? <IonSpinner name="crescent" /> : 'Cadastrar Funcionário'}
-                </IonButton>
-              </div>
-            </form>
-          </IonContent>
-        </IonModal>
+        {/* Cadastro / edição completa do funcionário */}
+        <EmployeeFormModal
+          key={empFormKey}
+          isOpen={empFormOpen}
+          employee={editingEmp}
+          projects={projects}
+          onDismiss={closeEmployeeForm}
+          onSaved={(message) => void handleEmployeeSaved(message)}
+        />
 
         <IonToast
           isOpen={Boolean(toastMsg)}
