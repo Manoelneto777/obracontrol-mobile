@@ -40,6 +40,25 @@ import './theme/components.css';
 
 const DesignSystemShowcase = import.meta.env.DEV ? React.lazy(() => import('@/pages/DesignSystemShowcase')) : null;
 
+/*
+ * Rotas só de desenvolvimento ficam numa lista (vazia em produção) em vez de
+ * `cond ? <Route/> : null`: o IonRouterOutlet lê `child.type` de cada filho e
+ * quebra com filhos `null`, deixando a tela em branco no build de produção.
+ */
+const devOnlyRoutes: React.ReactElement[] = DesignSystemShowcase
+  ? [
+      <Route
+        key="design-system"
+        path="/design-system"
+        element={
+          <Suspense fallback={null}>
+            <DesignSystemShowcase />
+          </Suspense>
+        }
+      />,
+    ]
+  : [];
+
 setupIonicReact();
 
 const RecoveryRouteWatcher: React.FC = () => {
@@ -73,16 +92,7 @@ const App: React.FC = () => (
           <RecoveryRouteWatcher />
           <ConnectionStatus />
           <IonRouterOutlet>
-            {import.meta.env.DEV && DesignSystemShowcase ? (
-              <Route
-                path="/design-system"
-                element={
-                  <Suspense fallback={null}>
-                    <DesignSystemShowcase />
-                  </Suspense>
-                }
-              />
-            ) : null}
+            {devOnlyRoutes}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
